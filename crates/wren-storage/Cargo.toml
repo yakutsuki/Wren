@@ -1,0 +1,15 @@
+[package]
+name = "wren-storage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Local book persistence"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+wren-domain.workspace = true

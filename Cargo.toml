@@ -1,0 +1,42 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/wren-domain",
+    "crates/wren-storage",
+    "crates/wren-memory",
+    "crates/wren-llm",
+    "crates/wren-agent",
+    "crates/wren-ui",
+    "crates/wren-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+authors = ["Wren Contributors"]
+# Add the repository URL when the public GitHub repository is confirmed.
+
+[workspace.dependencies]
+wren-domain = { path = "crates/wren-domain", version = "0.1.0" }
+wren-storage = { path = "crates/wren-storage", version = "0.1.0" }
+wren-memory = { path = "crates/wren-memory", version = "0.1.0" }
+wren-llm = { path = "crates/wren-llm", version = "0.1.0" }
+wren-agent = { path = "crates/wren-agent", version = "0.1.0" }
+wren-ui = { path = "crates/wren-ui", version = "0.1.0" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+
+[profile.release]
+# Optimize for installer size and keep thin LTO for cross-crate optimization.
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true

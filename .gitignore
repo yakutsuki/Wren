@@ -1,0 +1,14 @@
+/target/
+**/*.rs.bk
+.DS_Store
+Thumbs.db
+*.wrenbook/
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+/fixtures/private/
+/fixtures/local_private/
+/books/
+.idea/
+.vscode/

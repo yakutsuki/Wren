@@ -1,0 +1,20 @@
+[package]
+name = "wren-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Wren application entry point"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+wren-domain.workspace = true
+wren-storage.workspace = true
+wren-memory.workspace = true
+wren-llm.workspace = true
+wren-agent.workspace = true
+wren-ui.workspace = true

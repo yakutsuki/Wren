@@ -1,0 +1,6 @@
+# 以下路径需要团队互审。确认组织、团队和写权限后，替换示例归属并启用规则。
+# /.specify/memory/constitution.md @organization/team
+# /docs/adr/ @organization/team
+# /Cargo.toml @organization/team
+# /deny.toml @organization/team
+# /.github/ @organization/team

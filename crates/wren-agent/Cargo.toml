@@ -1,0 +1,18 @@
+[package]
+name = "wren-agent"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Single-chapter orchestration"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+wren-domain.workspace = true
+wren-storage.workspace = true
+wren-memory.workspace = true
+wren-llm.workspace = true
