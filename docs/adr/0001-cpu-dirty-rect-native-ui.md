@@ -1,6 +1,6 @@
 # ADR 0001 · 原生 CPU 局部脏区 UI
 
-**状态** · Accepted。连续整章编辑修订随规格 PR 进入团队互审。
+**状态** · Accepted。桌面 v3.1 修订随规格 PR 进入团队互审。
 
 ## 背景
 
@@ -8,11 +8,13 @@
 
 ## 决策
 
-以 [v2 桌面原型](../prototypes/wren-desktop-v2.html) 为交互评审基线。原生窗口使用融合标题栏、三栏同屏与 28px 底部状态栏。正文是一块约 4,000 字的可编辑纸面，右侧大纲与定稿核对随章节状态联动，作者界面采用日常用语。
+以 [v3.1 专业桌面 IDE 原型](../prototypes/wren-desktop-v3.html) 为交互评审基线。单窗口以 48px 主栏切换五个空间，支持多标签和左右分屏，底部状态栏 28px。约 4,000 字的连续正文可和参考资产并列，写作台右栏自动跟随当前编辑章。目录按卷折叠，定稿核对在当前章内联动。
 
 借鉴 Winc/CPUI 的思路，由 `winit` 驱动事件，`taffy` 和 `cosmic-text` 完成布局、测量与排版，`tiny-skia` 重绘脏区，`softbuffer` 呈现。`ChapterEditor` 使用单章连续多段缓冲和视口行裁剪，支持自由光标、回车分段、退格合段和跨段选区。正文编辑聚焦时启用原生 IME，候选窗跟随光标，失焦清理预编辑态。选区几何用于高亮、浮条定位和原地改写对比。
 
-限定为 [宪章](../../.specify/memory/constitution.md) 的 7 个原语：`FlexBox / SplitPane`、`ChapterEditor`、`InlineDiffPopover`、`OutlinePanel`、`TreeList`、`ActionControls`、`ModalSheet`。
+限定为[宪章](../../.specify/memory/constitution.md)中的 11 个桌面原语：`FlexBox / SplitPane`、`ActivityRail`、`TabSplitWorkspace`、`ChapterEditor`、`InlineDiffPopover`、`OutlinePanel`、`TreeList`、`PropertyTableForm`、`MediaGraphCanvas`、`ActionControls`、`ModalSheet`。
+
+关系图与地图使用 `tiny-skia` 将二维矢量几何光栅化到受影响区域。画布使用同一视图变换处理绘制与命中，支持平移、滚轮缩放、拖拽节点及双击打开人物档案。`image` 为后续资源浏览阶段的本地栅格解码候选，渲染时只提供像素和元数据。原图留在书内 `assets/`，数据库以相对路径和内容哈希定位。`wren-app` 负责组装与资产读取，核心业务 Crate 保持 UI 无关。
 
 ## 后果与验证
 

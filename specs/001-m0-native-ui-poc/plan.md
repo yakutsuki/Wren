@@ -1,11 +1,11 @@
 # 实施方案 · M0 原生 UI 原型与系统基准
 
 - 规格及评审记录 · [M0 规格](spec.md)于 2026-12-16 确认。[v1 基线 §7.1](../000-v1-baseline/spec.md)规定验证范围，方案评审和实现放行由团队记录。
-- 本次交付范围 · 归档 [v2 交互原型](../../docs/prototypes/wren-desktop-v2.html)，同步规格、方案与任务。合入 `main` 时，本分支对 [.specify/memory/constitution.md](../../.specify/memory/constitution.md) 和 [ADR 0001](../../docs/adr/0001-cpu-dirty-rect-native-ui.md) 的修订须按 [CONTRIBUTING.md](../../CONTRIBUTING.md) 走团队互审 PR。实现阶段按[任务清单](tasks.md)推进。
+- 本次交付范围 · 归档 [v3.1 专业桌面 IDE 原型](../../docs/prototypes/wren-desktop-v3.html)，同步规格、方案与任务。合入 `main` 时，本分支对 [.specify/memory/constitution.md](../../.specify/memory/constitution.md) 和 [ADR 0001](../../docs/adr/0001-cpu-dirty-rect-native-ui.md) 的修订须按 [CONTRIBUTING.md](../../CONTRIBUTING.md) 走团队互审 PR。实现阶段按[任务清单](tasks.md)推进。
 
 ## 宪章合规
 
-- [x] **原生路线、UI 原语与 IME 边界** · 依 [ADR 0001](../../docs/adr/0001-cpu-dirty-rect-native-ui.md)使用纯 Rust 原生 CPU 渲染。限于 `FlexBox / SplitPane`、`ChapterEditor`、`InlineDiffPopover`、`OutlinePanel`、`TreeList`、`ActionControls`、`ModalSheet` 7 个原语。M0 验证约 4,000 字连续整章缓冲及选区交互几何，正文编辑聚焦时启用中文 IME。作者界面用自然语言。
+- [x] **原生路线、UI 原语与 IME 边界** · 依 [ADR 0001](../../docs/adr/0001-cpu-dirty-rect-native-ui.md)使用纯 Rust 原生 CPU 渲染。产品边界为 `FlexBox / SplitPane`、`ActivityRail`、`TabSplitWorkspace`、`ChapterEditor`、`InlineDiffPopover`、`OutlinePanel`、`TreeList`、`PropertyTableForm`、`MediaGraphCanvas`、`ActionControls`、`ModalSheet` 共 11 个桌面原语。M0 仅验证最小窗口布局、约 4,000 字连续整章编辑、选区浮条定位及 CPU 脏区。正文编辑聚焦时启用中文 IME。作者界面用自然语言。
 - [x] **Crate 依赖方向与外部依赖准入** · 遵循[宪章](../../.specify/memory/constitution.md)七 Crate 单向表。`wren-domain` 保持纯计算及零外部依赖，含开发、构建、可选和平台依赖。`wren-ui` 只依赖 `wren-domain` 作为仓内依赖。全工作区自有源码继承 `unsafe_code = "forbid"`，零破例。第三方包走锁定版本、许可、安全及平台准入。
 - [x] **提交与回滚约束** · 按 [ADR 0002](../../docs/adr/0002-sqlite-atomic-canon-commits.md)使用每书单独 `book.sqlite`、WAL、`synchronous=FULL` 与单写入队列。导入批次与索引原子可见。在 M1 落地正式 canon 提交与回滚，保留不可变历史和 `canon_epoch` 协议。
 - [x] **单章串行、信息隔离与重试上限** · 按 [ADR 0003](../../docs/adr/0003-single-chapter-serial-and-information-blinding.md)保持单章串行、未来内容隔离、发包前本地哨兵检测和末节拍最多一次自动自愈。M0 流式验证使用合成输入，验证显式取消、断流和尝试号隔离。正式编排的实现与验证归后续里程碑。
@@ -17,7 +17,7 @@
 ### FR-001 · ChapterEditor 连续整章编辑、CPU 局部重绘与中文 IME
 
 - `crates/wren-ui/` 使用 `winit` 的 `ControlFlow::Wait`，窗口只在滚动、编辑、尺寸或缩放变化等事件使内容失效时请求重绘。禁止忙轮询。把旧、新布局矩形及光标和下划线变化合并为物理像素脏区并裁剪到视口。用 `tiny-skia` 光栅化，再交 `softbuffer` 呈现。发生表面重建、缩放变化或缓冲内容失效时执行正确性修复，并单独记录全量帧。用替换缓冲和跨帧滚动用例检查旧像素残留。
-- `ChapterEditor` 以 `cosmic-text` 多段缓冲与编辑器维护统一正文和光标，用 `taffy` 计算视口。缓存文本版本、宽度、字体和 DPI 对应的排版，只绘制当前视口内的行。重排通过段落和行位置保持滚动锚点；段首退格与回车可原子合段或分段。以选区的文档起止位置映射到各排版行矩形，转换为裁剪后的窗口坐标用于高亮，合并可见矩形的包围盒用于定位 `InlineDiffPopover` 浮条。滚动、文本修改或 DPI 变化时同步重算几何，将旧、新高亮和浮条区域计入脏区。全量改写和定稿交互参照 v2 原型。重绘计时覆盖失效处理到提交呈现，并记录帧间隔计算滚动 FPS。
+- `ChapterEditor` 以 `cosmic-text` 多段缓冲与编辑器维护统一正文和光标，用 `taffy` 计算视口。缓存文本版本、宽度、字体和 DPI 对应的排版，只绘制当前视口内的行。重排通过段落和行位置保持滚动锚点；段首退格与回车可原子合段或分段。以选区的文档起止位置映射到各排版行矩形，转换为裁剪后的窗口坐标用于高亮，合并可见矩形的包围盒用于定位 `InlineDiffPopover` 浮条。滚动、文本修改或 DPI 变化时同步重算几何，将旧、新高亮和浮条区域计入脏区。全量改写、定稿联动、五空间、多标签分屏和八类资产参照 v3.1 原型，在后续里程碑实施。重绘计时覆盖失效处理到提交呈现，并记录帧间隔计算滚动 FPS。
 - 仅在 `ChapterEditor` 正文编辑聚焦时启用 IME。处理 `WindowEvent::Ime(Enabled/Preedit/Commit/Disabled)`，隔离预编辑与已提交正文。在跨行光标移动、编辑、滚动或 DPI 变化时实时从排版位置换算窗口坐标并调用 `set_ime_cursor_area`。分段、合段、粘贴及跨段选中输入的提交纳入撤销/重做。失焦或禁用时清理未上屏预编辑与 IME 下划线，验证提交仅写入一次，已关闭会话的迟到事件被丢弃。
 
 ### FR-002 · 百万字本地导入及检索
@@ -40,7 +40,7 @@
 
 ### 拟准入依赖与 Linux 检查
 
-表中版本为 M0 候选，最终解析版本在实现阶段 T001 锁定。SPDX 列记录候选包清单，`OR` 表示可选许可。直接依赖随用途进入对应 Crate，传递依赖由[许可策略](../../deny.toml)对实际锁定的图统一检查。
+表中版本为 M0 候选，最终解析版本在实现阶段 T001 锁定。资产浏览用的 `image` 属于后续阶段候选，本里程碑保持原依赖准入范围。SPDX 列记录候选包清单，`OR` 表示可选许可。直接依赖随用途进入对应 Crate，传递依赖由[许可策略](../../deny.toml)对实际锁定的图统一检查。
 
 | Crate | 候选版本 | SPDX | 归属与用途 |
 |---|---|---|---|

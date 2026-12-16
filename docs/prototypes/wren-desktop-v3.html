@@ -1,0 +1,2874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wren · 专业长篇创作桌面工作台（v3）</title>
+<style>
+  :root {
+    --bg-win: #f2efe8;
+    --bg-rail: #e7e2d7;
+    --bg-bar: #ebe6dc;
+    --bg-paper: #fdfcf9;
+    --bg-card: #ffffff;
+    --bg-muted: #e3ddd1;
+    --bg-hover: rgba(44, 88, 75, 0.08);
+    --text-main: #1f2321;
+    --text-sub: #575d59;
+    --text-muted: #868b86;
+    --border: #dcd5c7;
+    --border-strong: #c6beb0;
+    --accent: #2c584b;
+    --accent-soft: rgba(44, 88, 75, 0.12);
+    --accent-fg: #ffffff;
+    --warn: #b46918;
+    --warn-soft: rgba(180, 105, 24, 0.12);
+    --danger: #b54035;
+    --danger-soft: rgba(181, 64, 53, 0.11);
+    --ok: #296b47;
+    --ok-soft: rgba(41, 107, 71, 0.12);
+    --del-bg: rgba(181, 64, 53, 0.13);
+    --del-fg: #8c2a21;
+    --add-bg: rgba(41, 107, 71, 0.13);
+    --add-fg: #1b4f33;
+    --float-bg: #232625;
+    --float-fg: #f4f2ec;
+    --float-border: #3a3f3d;
+    --shadow-sm: 0 1px 2px rgba(25, 22, 18, 0.05);
+    --shadow-md: 0 10px 28px rgba(25, 22, 18, 0.14);
+    --shadow-lg: 0 20px 54px rgba(25, 22, 18, 0.22);
+    --font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-prose: "Songti SC", "Source Han Serif SC", "Noto Serif SC", "STSong", Georgia, serif;
+  }
+
+  [data-theme="dark"] {
+    --bg-win: #141618;
+    --bg-rail: #171a1d;
+    --bg-bar: #1b1e22;
+    --bg-paper: #1f2226;
+    --bg-card: #262a2f;
+    --bg-muted: #2d3238;
+    --bg-hover: rgba(108, 173, 151, 0.11);
+    --text-main: #e6e4de;
+    --text-sub: #a3a8a5;
+    --text-muted: #767c78;
+    --border: #2e3339;
+    --border-strong: #404750;
+    --accent: #6cad97;
+    --accent-soft: rgba(108, 173, 151, 0.17);
+    --accent-fg: #0e1412;
+    --warn: #e2a24f;
+    --warn-soft: rgba(226, 162, 79, 0.16);
+    --danger: #e26d61;
+    --danger-soft: rgba(226, 109, 97, 0.16);
+    --ok: #5bb381;
+    --ok-soft: rgba(91, 179, 129, 0.16);
+    --del-bg: rgba(226, 109, 97, 0.18);
+    --del-fg: #f4aaa2;
+    --add-bg: rgba(91, 179, 129, 0.18);
+    --add-fg: #9ce0b8;
+    --float-bg: #2a2f34;
+    --float-fg: #f2f0ea;
+    --float-border: #434a52;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
+    --shadow-lg: 0 20px 54px rgba(0, 0, 0, 0.6);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg-win);
+    color: var(--text-main);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  button, input, textarea, select {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  button {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .window-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Titlebar */
+  .titlebar {
+    height: 38px;
+    flex-shrink: 0;
+    background: var(--bg-bar);
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 0 12px;
+    user-select: none;
+    z-index: 40;
+  }
+
+  .tb-left { display: flex; align-items: center; gap: 8px; }
+  .tb-center { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--text-sub); }
+  .tb-right { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+
+  .traffic-lights { display: flex; align-items: center; gap: 7px; margin-right: 4px; }
+  .tl-dot { width: 11px; height: 11px; border-radius: 99px; border: 0.5px solid rgba(0,0,0,0.14); }
+  .tl-red { background: #ff5f57; }
+  .tl-yellow { background: #febc2e; }
+  .tl-green { background: #28c840; }
+
+  .icon-btn {
+    width: 28px;
+    height: 26px;
+    border-radius: 6px;
+    display: inline-grid;
+    place-items: center;
+    color: var(--text-sub);
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+  .icon-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+  .icon-btn.active { background: var(--accent-soft); color: var(--accent); }
+
+  .book-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .book-trigger:hover { background: var(--bg-hover); }
+
+  .done-pill {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: var(--ok-soft);
+    color: var(--ok);
+    font-weight: 600;
+  }
+
+  /* Main Ide Frame */
+  .ide-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Activity Rail 48px */
+  .activity-rail {
+    width: 48px;
+    flex-shrink: 0;
+    background: var(--bg-rail);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+    gap: 6px;
+    z-index: 30;
+  }
+
+  .rail-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
+    position: relative;
+    transition: all 0.14s ease;
+  }
+
+  .rail-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-main);
+  }
+
+  .rail-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .rail-btn.active::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+  }
+
+  .rail-spacer { flex: 1; }
+
+  .rail-tooltip {
+    position: fixed;
+    left: 54px;
+    z-index: 120;
+    background: var(--float-bg);
+    color: var(--float-fg);
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    pointer-events: none;
+    display: none;
+    white-space: nowrap;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Space Panels */
+  .space-container {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: none;
+  }
+
+  .space-container.active {
+    display: flex;
+  }
+
+  /* Left Directory */
+  .sidebar-left {
+    width: 224px;
+    flex-shrink: 0;
+    background: var(--bg-bar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    transition: width 0.16s ease;
+  }
+
+  .sidebar-left.collapsed {
+    width: 0;
+    border-right: none;
+    overflow: hidden;
+  }
+
+  .search-wrap { padding: 9px 10px 6px; position: relative; }
+  .search-field {
+    width: 100%;
+    padding: 5px 24px 5px 26px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-paper);
+    font-size: 12px;
+    outline: none;
+  }
+  .search-field:focus { border-color: var(--accent); }
+  .search-icon { position: absolute; left: 17px; top: 16px; color: var(--text-muted); pointer-events: none; }
+  .search-clear { position: absolute; right: 14px; top: 13px; color: var(--text-muted); font-size: 11px; padding: 2px 4px; }
+
+  .dir-scroll { flex: 1; overflow-y: auto; padding: 4px 8px; }
+  .vol-label { padding: 7px 6px 3px; font-size: 11px; font-weight: 600; color: var(--text-muted); display: flex; justify-content: space-between; }
+
+  .chap-row {
+    width: 100%;
+    text-align: left;
+    padding: 6px 8px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-bottom: 1px;
+  }
+  .chap-row:hover { background: var(--bg-hover); color: var(--text-main); }
+  .chap-row.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  .dot-status { width: 6px; height: 6px; border-radius: 99px; flex-shrink: 0; }
+  .dot-done { background: var(--ok); }
+  .dot-wip { background: var(--warn); }
+
+  .hit-card {
+    padding: 7px 8px;
+    border-radius: 6px;
+    background: var(--bg-paper);
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    cursor: pointer;
+  }
+  .hit-card:hover { border-color: var(--accent); }
+  .hit-title { font-size: 11.5px; font-weight: 600; color: var(--accent); margin-bottom: 2px; }
+  .hit-text { font-size: 11px; color: var(--text-sub); line-height: 1.45; }
+  .hit-text mark { background: var(--warn-soft); color: var(--text-main); padding: 0 2px; border-radius: 2px; }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .secret-memo-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--warn); font-weight: 500; padding: 2px 0; }
+  .secret-memo-body { padding: 7px 8px; border-radius: 6px; background: var(--warn-soft); border: 1px dashed var(--warn); font-size: 11px; color: var(--text-sub); line-height: 1.5; }
+  .plan-next-btn { width: 100%; padding: 5px 8px; border-radius: 6px; border: 1px dashed var(--border-strong); color: var(--text-sub); font-size: 11.5px; text-align: center; }
+  .plan-next-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--bg-hover); }
+
+  /* Center Tab + Split Workspace */
+  .center-workbench {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-paper);
+  }
+
+  .tab-bar {
+    height: 34px;
+    flex-shrink: 0;
+    background: var(--bg-bar);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    padding: 0 8px;
+    gap: 3px;
+    overflow-x: auto;
+  }
+
+  .doc-tab {
+    height: 29px;
+    padding: 0 10px;
+    border-radius: 7px 7px 0 0;
+    border: 1px solid transparent;
+    border-bottom: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--text-sub);
+    white-space: nowrap;
+    background: transparent;
+  }
+
+  .doc-tab:hover { color: var(--text-main); background: var(--bg-hover); }
+  .doc-tab.active {
+    background: var(--bg-paper);
+    color: var(--text-main);
+    border-color: var(--border);
+    font-weight: 600;
+  }
+
+  .tab-close {
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    display: inline-grid;
+    place-items: center;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .tab-close:hover { background: var(--bg-muted); color: var(--text-main); }
+
+  .split-area {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  .pane-primary {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .pane-secondary {
+    width: 44%;
+    min-width: 320px;
+    border-left: 1px solid var(--border);
+    background: var(--bg-paper);
+    display: none;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .pane-secondary.open {
+    display: flex;
+  }
+
+  .secondary-head {
+    height: 34px;
+    flex-shrink: 0;
+    padding: 0 12px;
+    background: var(--bg-bar);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pane-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 28px 90px;
+  }
+
+  .paper-col {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .prose-header { margin-bottom: 22px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .prose-h1 { margin: 0 0 6px; font-family: var(--font-prose); font-size: 24px; font-weight: 700; letter-spacing: 0.03em; }
+  .prose-sub { font-size: 12px; color: var(--text-muted); display: flex; gap: 14px; flex-wrap: wrap; }
+
+  .chapter-prose {
+    font-family: var(--font-prose);
+    font-size: 17.5px;
+    line-height: 1.9;
+    color: var(--text-main);
+    outline: none;
+    min-height: 440px;
+    caret-color: var(--accent);
+  }
+
+  .chapter-prose p {
+    margin: 0 0 1.05em;
+    text-indent: 2em;
+    border-radius: 5px;
+    transition: background 0.25s ease;
+  }
+
+  .chapter-prose p.locate-flash {
+    background: var(--warn-soft);
+    animation: gentlePulse 1.8s ease;
+  }
+
+  @keyframes gentlePulse {
+    0% { background: rgba(180, 105, 24, 0.28); }
+    100% { background: transparent; }
+  }
+
+  .wavy-cliche { text-decoration: underline wavy var(--warn); text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: pointer; }
+  .wavy-cliche:hover { background: var(--warn-soft); }
+  .wavy-similar { text-decoration: underline wavy var(--danger); text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: pointer; }
+  .wavy-similar:hover { background: var(--danger-soft); }
+
+  /* Right Writing Assistant (No Slider!) */
+  .sidebar-right {
+    width: 308px;
+    flex-shrink: 0;
+    background: var(--bg-bar);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    transition: width 0.16s ease;
+  }
+
+  .sidebar-right.collapsed {
+    width: 0;
+    border-left: none;
+    overflow: hidden;
+  }
+
+  .ctx-banner {
+    padding: 7px 12px;
+    background: var(--bg-win);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-sub);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .rtabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 8px; }
+  .rtab { flex: 1; padding: 8px 4px; font-size: 12px; font-weight: 500; color: var(--text-muted); border-bottom: 2px solid transparent; text-align: center; }
+  .rtab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .rbody { flex: 1; overflow-y: auto; padding: 11px; display: flex; flex-direction: column; gap: 9px; }
+
+  .rcard { background: var(--bg-paper); border: 1px solid var(--border); border-radius: 8px; padding: 10px 11px; }
+  .rcard.important { border-color: var(--danger); background: var(--danger-soft); }
+  .rcard-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; font-weight: 600; font-size: 12px; }
+
+  .seg-row { display: flex; background: var(--bg-muted); padding: 2px; border-radius: 6px; gap: 2px; }
+  .seg-item { flex: 1; padding: 4px 5px; border-radius: 5px; font-size: 11px; color: var(--text-sub); text-align: center; white-space: nowrap; }
+  .seg-item.active { background: var(--bg-card); color: var(--text-main); font-weight: 600; box-shadow: var(--shadow-sm); }
+
+  .cap-track { height: 6px; border-radius: 99px; background: var(--bg-muted); overflow: hidden; margin: 6px 0 4px; }
+  .cap-fill { height: 100%; border-radius: 99px; transition: width 0.2s ease, background 0.2s ease; }
+
+  .btn {
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+  .btn.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.small { padding: 2px 7px; font-size: 11px; }
+
+  .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--bg-muted); color: var(--text-sub); }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.danger { background: var(--danger-soft); color: var(--danger); }
+
+  /* Assets Library Space */
+  .assets-nav {
+    width: 218px;
+    flex-shrink: 0;
+    background: var(--bg-bar);
+    border-right: 1px solid var(--border);
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow-y: auto;
+  }
+
+  .asset-cat-btn {
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--text-sub);
+  }
+  .asset-cat-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+  .asset-cat-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  .assets-main {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg-paper);
+    overflow-y: auto;
+    padding: 24px 30px 60px;
+  }
+
+  .wide-wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .wide-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .wide-title { margin: 0; font-size: 19px; font-weight: 700; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1060px) { .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+  .data-table th, .data-table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .data-table th { background: var(--bg-bar); font-weight: 600; color: var(--text-sub); font-size: 11.5px; }
+  .data-table tr:last-child td { border-bottom: none; }
+
+  .profile-hero {
+    display: flex;
+    gap: 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    align-items: flex-start;
+  }
+
+  .portrait-frame {
+    width: 112px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .input-box {
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-paper);
+    font-size: 12px;
+    outline: none;
+  }
+  .input-box:focus { border-color: var(--accent); }
+
+  /* Graph Canvas Space */
+  .graph-space {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-paper);
+  }
+
+  .graph-toolbar {
+    padding: 10px 16px;
+    background: var(--bg-bar);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .graph-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .graph-svg-wrap {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    background-image: radial-gradient(var(--border) 1px, transparent 1px);
+    background-size: 22px 22px;
+    overflow: hidden;
+  }
+
+  .graph-inspector {
+    width: 280px;
+    flex-shrink: 0;
+    border-left: 1px solid var(--border);
+    background: var(--bg-bar);
+    padding: 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Selection Toolbar & Inline Diff */
+  .sel-toolbar {
+    position: fixed;
+    z-index: 90;
+    background: var(--float-bg);
+    color: var(--float-fg);
+    border: 1px solid var(--float-border);
+    border-radius: 9px;
+    box-shadow: var(--shadow-md);
+    padding: 4px;
+    display: none;
+    align-items: center;
+    gap: 2px;
+  }
+  .sel-toolbar.open { display: flex; }
+  .sel-btn { padding: 5px 9px; border-radius: 6px; font-size: 12px; color: var(--float-fg); white-space: nowrap; }
+  .sel-btn:hover { background: rgba(255,255,255,0.12); }
+  .sel-btn.primary-sel { font-weight: 600; color: #9be0c4; }
+  .sel-sep { width: 1px; height: 14px; background: var(--float-border); margin: 0 2px; }
+
+  .inline-rewrite-card {
+    position: fixed;
+    z-index: 95;
+    width: 450px;
+    max-width: calc(100vw - 32px);
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    box-shadow: var(--shadow-lg);
+    padding: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .inline-rewrite-card.open { display: flex; }
+  .diff-old { padding: 6px 9px; border-radius: 6px; background: var(--del-bg); color: var(--del-fg); text-decoration: line-through; font-family: var(--font-prose); font-size: 14.5px; line-height: 1.7; }
+  .diff-new { padding: 6px 9px; border-radius: 6px; background: var(--add-bg); color: var(--add-fg); font-family: var(--font-prose); font-size: 14.5px; line-height: 1.7; }
+
+  .wavy-popover {
+    position: fixed;
+    z-index: 92;
+    width: 340px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow-md);
+    padding: 10px 12px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .wavy-popover.open { display: flex; }
+
+  /* Popovers & Modals */
+  .popover-card {
+    position: fixed;
+    min-width: 226px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow-md);
+    padding: 6px;
+    z-index: 100;
+    display: none;
+  }
+  .popover-card.open { display: block; }
+  .menu-item { width: 100%; text-align: left; padding: 7px 10px; border-radius: 6px; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .menu-item:hover { background: var(--bg-hover); }
+  .menu-sep { height: 1px; background: var(--border); margin: 4px; }
+
+  .modal-mask { position: fixed; inset: 0; background: rgba(15,17,16,0.5); display: none; align-items: center; justify-content: center; z-index: 130; padding: 20px; }
+  .modal-mask.open { display: flex; }
+  .modal-box { width: 100%; max-width: 590px; background: var(--bg-paper); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: var(--shadow-lg); overflow: hidden; }
+  .modal-head { padding: 13px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  .modal-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: 75vh; overflow-y: auto; }
+  .modal-foot { padding: 11px 16px; border-top: 1px solid var(--border); background: var(--bg-bar); display: flex; justify-content: flex-end; gap: 8px; }
+  .import-opt { padding: 11px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg-card); text-align: left; display: flex; flex-direction: column; gap: 4px; }
+  .import-opt.selected { border-color: var(--accent); background: var(--accent-soft); }
+
+  /* Thin Statusbar 28px */
+  .statusbar {
+    height: 28px;
+    flex-shrink: 0;
+    background: var(--bg-bar);
+    border-top: 1px solid var(--border);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--text-sub);
+    z-index: 35;
+  }
+  .status-left, .status-right { display: flex; align-items: center; gap: 12px; }
+  .finalize-btn { padding: 2px 10px; border-radius: 5px; background: var(--accent); color: var(--accent-fg); font-size: 11.5px; font-weight: 600; }
+  .finalize-btn:hover { filter: brightness(1.07); }
+  .cost-link { color: var(--text-muted); font-size: 11px; }
+  .cost-link:hover { color: var(--text-main); text-decoration: underline; }
+
+  .toast {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--float-bg);
+    color: var(--float-fg);
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.18s ease;
+    z-index: 200;
+    box-shadow: var(--shadow-md);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="window-shell" id="appRoot" data-theme="light">
+  <!-- Minimal Native Titlebar -->
+  <header class="titlebar">
+    <div class="tb-left">
+      <div class="traffic-lights" aria-hidden="true">
+        <span class="tl-dot tl-red"></span>
+        <span class="tl-dot tl-yellow"></span>
+        <span class="tl-dot tl-green"></span>
+      </div>
+      <button class="icon-btn active" id="btnToggleLeft" type="button" title="收起或展开目录栏">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </button>
+      <button class="book-trigger" id="btnBookMenu" type="button">
+        <span>《长夜斩星录》</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+
+    <div class="tb-center">
+      <span id="titleContextText">写作台 · 第 142 章《残剑听雪》</span>
+      <span class="done-pill" id="titleDoneBadge" style="display:none;">已定稿</span>
+    </div>
+
+    <div class="tb-right">
+      <button class="icon-btn" id="btnToggleSplit" type="button" title="一键左右分屏对照写稿">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+      </button>
+      <button class="icon-btn" id="btnHistory" type="button" title="全书历史版本回溯">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+      </button>
+      <button class="icon-btn" id="btnTheme" type="button" title="切换温润纸墨 / 深夜墨韵">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="icon-btn active" id="btnToggleRight" type="button" title="收起或展开右侧辅助栏">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Popovers -->
+  <div class="popover-card" id="bookMenuPopover">
+    <button class="menu-item" type="button" id="menuCurrentBook"><span>《长夜斩星录》（56.8 万字）</span><span>✓</span></button>
+    <button class="menu-item" type="button" id="menuNewBook"><span>新建一本小说...</span></button>
+    <button class="menu-item" type="button" id="menuOpenImport"><span>导入旧书接续写...</span></button>
+    <div class="menu-sep"></div>
+    <button class="menu-item" type="button" id="menuExportBook"><span>导出整书正文与设定</span></button>
+  </div>
+
+  <div class="popover-card" id="historyPopover" style="width:276px;">
+    <div style="padding:4px 8px 6px;font-size:11px;color:var(--text-muted);font-weight:600;">全书历史版本（正文与设定同步回溯）</div>
+    <button class="menu-item" type="button" data-hist="141"><span>截至第 141 章《雪夜叩门》</span><span class="tag ok">正式版</span></button>
+    <button class="menu-item" type="button" data-hist="110"><span>截至第 110 章《剑鸣北境》</span><span style="font-size:11px;color:var(--text-muted);">正式版</span></button>
+    <button class="menu-item" type="button" data-hist="68"><span>截至第 68 章《石碑残钥》</span><span style="font-size:11px;color:var(--text-muted);">正式版</span></button>
+  </div>
+
+  <div class="popover-card" id="costPopover" style="width:244px;">
+    <div style="padding:4px 8px 6px;font-size:11px;color:var(--text-muted);font-weight:600;">第 142 章开销明细</div>
+    <div style="padding:4px 8px;font-size:12px;display:flex;flex-direction:column;gap:5px;">
+      <div style="display:flex;justify-content:space-between;"><span>大纲推演</span><span>¥0.12</span></div>
+      <div style="display:flex;justify-content:space-between;"><span>正文撰写（4 段）</span><span>¥0.37</span></div>
+      <div style="display:flex;justify-content:space-between;"><span>润色与设定整理</span><span>¥0.19</span></div>
+      <div class="menu-sep" style="margin:2px 0;"></div>
+      <div style="display:flex;justify-content:space-between;font-weight:600;"><span>本章合计</span><span id="costPopoverTotal">¥0.68</span></div>
+    </div>
+  </div>
+
+  <!-- IDE Main Area -->
+  <div class="ide-body">
+    <!-- 48px Activity Rail -->
+    <nav class="activity-rail" aria-label="工作空间导航">
+      <button class="rail-btn active" data-space="write" data-tip="写作台（目录 · 连续正文 · 本章上下文）" type="button">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      </button>
+      <button class="rail-btn" data-space="assets" data-tip="设定与资源库（8 大全书资产）" type="button">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </button>
+      <button class="rail-btn" data-space="graph" data-tip="关系图谱画布（可拖拽矢量图）" type="button">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      </button>
+      <button class="rail-btn" data-space="style" data-tip="文风与素材库" type="button">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" data-space="settings" data-tip="书库与设置（导入 · 模型 · 备份）" type="button">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </nav>
+    <div class="rail-tooltip" id="railTooltip"></div>
+
+    <!-- SPACE 1: WRITING WORKBENCH -->
+    <section class="space-container active" id="space-write">
+      <!-- Left Chapter Tree -->
+      <aside class="sidebar-left" id="sidebarLeft">
+        <div class="search-wrap">
+          <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="searchInput" class="search-field" type="text" placeholder="搜索全书：听雪 / 星钥 / 周玄机" />
+          <button id="searchClear" class="search-clear" type="button" style="display:none;">✕</button>
+        </div>
+        <div class="dir-scroll" id="dirScroll"></div>
+        <div class="sidebar-footer">
+          <button class="secret-memo-btn" id="btnToggleMemo" type="button">
+            <span>后续剧情备忘（AI 看不到）</span>
+            <span id="memoArrow">▸</span>
+          </button>
+          <div class="secret-memo-body" id="memoBody" style="display:none;">
+            第 143 章：老者是星陨暗桩，暗试听雪剑。<br />
+            第 145 章：周玄机叛逃真相暴露，出手抢青铜星钥。
+          </div>
+          <button class="plan-next-btn" id="btnPlanNext" type="button">+ 规划下一章</button>
+        </div>
+      </aside>
+
+      <!-- Center Multi-Tab + Split Pane -->
+      <div class="center-workbench">
+        <div class="tab-bar" id="tabBar"></div>
+        <div class="split-area">
+          <div class="pane-primary" id="primaryPane"></div>
+          <div class="pane-secondary" id="secondaryPane">
+            <div class="secondary-head">
+              <span style="font-size:11.5px;font-weight:600;color:var(--text-sub);">对照分屏</span>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <select id="splitSelect" class="input-box" style="padding:2px 6px;font-size:11.5px;">
+                  <option value="graph">人物关系图</option>
+                  <option value="realm">境界力量体系</option>
+                  <option value="char-shenyan">沈砚 · 人物档案</option>
+                  <option value="item-tingxue">古剑·听雪 流转史</option>
+                </select>
+                <button class="btn small" id="btnCloseSplit" type="button">关闭</button>
+              </div>
+            </div>
+            <div class="pane-scroll" id="secondaryBody" style="padding:18px 20px 60px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Writing Context Assistant (No Slider) -->
+      <aside class="sidebar-right" id="sidebarRight">
+        <div class="ctx-banner" id="rightCtxBanner"></div>
+        <div class="rtabs" id="rightTabBar">
+          <button class="rtab active" data-tab="outline" type="button">本章大纲</button>
+          <button class="rtab" data-tab="cast" type="button">本章出场</button>
+        </div>
+        <div class="rbody" id="rightBody"></div>
+      </aside>
+    </section>
+
+    <!-- SPACE 2: ASSETS & WORLD LIBRARY (8 Categories) -->
+    <section class="space-container" id="space-assets">
+      <aside class="assets-nav" id="assetsNav"></aside>
+      <main class="assets-main" id="assetsMain"></main>
+    </section>
+
+    <!-- SPACE 3: RELATIONSHIP GRAPH CANVAS -->
+    <section class="space-container" id="space-graph">
+      <div class="graph-space" id="graphSpaceRoot"></div>
+    </section>
+
+    <!-- SPACE 4: STYLE & SAMPLES LIBRARY -->
+    <section class="space-container" id="space-style">
+      <main class="assets-main" id="styleSpaceMain"></main>
+    </section>
+
+    <!-- SPACE 5: LIBRARY & SETTINGS -->
+    <section class="space-container" id="space-settings">
+      <main class="assets-main" id="settingsSpaceMain"></main>
+    </section>
+  </div>
+
+  <!-- Thin 28px Statusbar -->
+  <footer class="statusbar">
+    <div class="status-left">
+      <span id="wordCountText">0 字</span>
+      <span id="saveStateText" style="color:var(--text-muted);">已自动保存</span>
+      <span id="genProgressInline" style="display:none;color:var(--accent);font-weight:500;">
+        <span id="genProgressLabel">正在撰写第 1/4 段...</span>
+        <button class="btn small" id="btnPauseGen" type="button" style="margin-left:6px;">暂停</button>
+        <button class="btn small" id="btnStopGen" type="button">停止</button>
+      </span>
+      <button class="btn small" id="btnResumeGen" type="button" style="display:none;color:var(--accent);">从断点继续写</button>
+    </div>
+    <div class="status-right">
+      <button class="cost-link" id="btnCostDetail" type="button">本章开销 ¥0.68</button>
+      <button class="finalize-btn" id="btnStartFinalize" type="button">核对设定并定稿</button>
+    </div>
+  </footer>
+</div>
+
+<!-- Floating Selection Toolbar -->
+<div class="sel-toolbar" id="selToolbar">
+  <button class="sel-btn primary-sel" data-action="custom" type="button">✦ AI 改写 (⌘K)</button>
+  <span class="sel-sep"></span>
+  <button class="sel-btn" data-action="polish" type="button">润色</button>
+  <button class="sel-btn" data-action="expand" type="button">扩写</button>
+  <button class="sel-btn" data-action="shrink" type="button">精简</button>
+</div>
+
+<!-- Inline Rewrite & Diff Floating Card -->
+<div class="inline-rewrite-card" id="rewriteCard">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;">
+    <span id="rewriteCardTitle">修改选中内容</span>
+    <button class="btn small" id="btnCloseRewrite" type="button">取消 (Esc)</button>
+  </div>
+  <div id="rewritePromptArea" style="display:flex;flex-direction:column;gap:7px;">
+    <div style="display:flex;flex-wrap:wrap;gap:5px;">
+      <button class="btn small" data-chip="语气改得更冷峻隐忍，去掉多余心理描写" type="button">语气更冷峻</button>
+      <button class="btn small" data-chip="精简套话，用短句加快动作节奏" type="button">删套话提节奏</button>
+      <button class="btn small" data-chip="补写感官细节，突出寒意与剑气对峙" type="button">加环境压迫感</button>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <input class="input-box" id="rewritePromptInput" type="text" style="flex:1;" placeholder="告诉 AI 怎么改这段选中的文字..." />
+      <button class="btn primary" id="btnRunRewrite" type="button">生成对比</button>
+    </div>
+  </div>
+  <div id="rewriteDiffArea" style="display:none;flex-direction:column;gap:8px;">
+    <div class="diff-old" id="diffOldPreview"></div>
+    <div class="diff-new" id="diffNewPreview"></div>
+    <div style="display:flex;justify-content:flex-end;gap:6px;">
+      <button class="btn" id="btnRetryRewrite" type="button">换个改法</button>
+      <button class="btn primary" id="btnApplyRewrite" type="button">替换选中内容</button>
+    </div>
+  </div>
+</div>
+
+<!-- Wavy Reminder Popover -->
+<div class="wavy-popover" id="wavyPopover">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong id="wavyTitle" style="font-size:12px;">套话提醒</strong>
+    <button class="btn small" id="btnCloseWavy" type="button">关闭</button>
+  </div>
+  <div id="wavyDesc" style="font-size:12px;color:var(--text-sub);line-height:1.5;"></div>
+  <div id="wavySuggestBox" style="padding:6px 8px;border-radius:6px;background:var(--add-bg);color:var(--add-fg);font-family:var(--font-prose);font-size:14px;"></div>
+  <div style="display:flex;justify-content:flex-end;gap:6px;">
+    <button class="btn small" id="btnIgnoreWavy" type="button">忽略</button>
+    <button class="btn small primary" id="btnAcceptWavy" type="button">一键替换</button>
+  </div>
+</div>
+
+<!-- Import Old Book Modal -->
+<div class="modal-mask" id="importModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>导入旧书接续写</span>
+      <button class="btn small" id="btnCloseImport" type="button">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="rcard">
+        <div class="rcard-head"><span>第一步 · 本机识别章节与建好全书搜索</span><span class="tag ok">免费 · 2.8 秒完成</span></div>
+        <div style="font-size:12px;color:var(--text-sub);line-height:1.6;">
+          已选文件：<code>长夜斩星录_前141章.txt</code>（共 <strong>104.2 万字 · 268 章</strong>）<br />
+          已切分好目录并建立全文检索，接续写作起点：<strong>第 141 章《雪夜叩门》</strong>。
+        </div>
+      </div>
+      <div>
+        <div style="font-weight:600;font-size:12px;margin-bottom:7px;">第二步 · 让 AI 梳理既有设定（先看费用再开始，中途随时可停）</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="import-opt selected" id="optFast" type="button">
+            <strong>快速接续（推荐）</strong>
+            <span style="font-size:11.5px;color:var(--text-sub);">通读全书做每章梗概，只细查最近 30 章人物与伏笔。</span>
+            <span style="font-size:12px;color:var(--ok);font-weight:600;margin-top:4px;">约 45 秒 · 预估 ¥3.0</span>
+          </button>
+          <button class="import-opt" id="optFull" type="button">
+            <strong>全书深度梳理</strong>
+            <span style="font-size:11.5px;color:var(--text-sub);">从第 1 章到第 268 章逐卷核查全部人物关系和早期伏笔。</span>
+            <span style="font-size:12px;color:var(--warn);font-weight:600;margin-top:4px;">约 6 分钟 · 预估 ¥27.7</span>
+          </button>
+        </div>
+      </div>
+      <div class="rcard">
+        <div class="rcard-head"><span>单次花销封顶（超出自动暂停）</span><strong id="capPriceLabel">¥10.00</strong></div>
+        <input id="capPriceSlider" type="range" min="3" max="35" step="1" value="10" style="width:100%;" />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btnCancelImport" type="button">取消</button>
+      <button class="btn primary" id="btnConfirmImport" type="button">开始梳理设定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const state = {
+    theme: "light",
+    activeSpace: "write", // write | assets | graph | style | settings
+    leftOpen: true,
+    rightOpen: true,
+    splitOpen: false,
+    splitSource: "graph",
+    rightTab: "outline", // outline | cast | finalize
+    activeAssetCat: "characters",
+    selectedCharId: "shenyan",
+    charFilter: "全部",
+    selectedLocId: "wasteyard",
+    threadFilter: "全部",
+    graphFaction: "全部",
+    graphEpoch: 142, // 68 | 141 | 142
+    graphZoom: 1,
+    graphPan: { x: 0, y: 0 },
+    selectedNodeId: "shenyan",
+    highlightedSkill: null,
+    collapsedVols: { vol1: true, vol2: false },
+    activeChapterId: 142,
+    originMode: "multi",
+    hookType: "外部打断",
+    blindView: false,
+    finalized: false,
+    totalCostYuan: 0.68,
+    searchQuery: "",
+    bannedPhrases: ["他不禁心中一凛", "嘴角勾起一抹弧度", "倒吸一口凉气", "深不可测"],
+    ignoreCliche: false,
+    ignoreSimilar: false,
+    importChoice: "fast",
+    importCapYuan: 10,
+    genRunning: false,
+    genPausedAt: null,
+    genTimer: null,
+    tabs: [
+      { id: "ch-142", kind: "chapter", ch: 142, title: "第 142 章 · 残剑听雪", pinned: true },
+      { id: "graph", kind: "graph", title: "人物关系图" },
+      { id: "char-shenyan", kind: "char", charId: "shenyan", title: "沈砚 · 人物档案" }
+    ],
+    activeTabId: "ch-142",
+    chapterParagraphs: [
+      "风雪拍打着残破的窗棂，沈砚将半张脸埋在青布立领里，借着檐角垂落的冰棱遮住身形。废院石阶上的积雪深及脚踝，却偏偏在靠近西厢门槛的三步外断了一截，像是有人赶在风雪封门前匆匆踏过，又刻意用松枝扫去了足迹。",
+      "他推开虚掩的木门时，门轴甚至没有发出一声刺耳的干响——上面抹了新油。屋内黑得沉底，唯有墙角铁盆里埋着两块将熄未熄的银丝炭，透出极淡的松烟气。",
+      "沈砚反手落栓，指节才刚离开铁闩，袖中便传来一声极轻的嗡鸣。他不禁心中一凛，连忙掀开布条，只见古剑听雪的剑脊正随着寒气渗入缓缓亮起一线幽蓝，原本完好的玄铁纹路中央，竟然悄然裂开了一道发丝般的细痕。",
+      "“才过了一夜，裂口便深了半寸。”沈砚以拇指指腹压住剑格，咽喉间涌上一股铁锈般的腥甜，又被他硬生生吞了回去。三年前雪原断脉留下的寒毒，眼下竟像是受了听雪剑意牵引，沿着腕脉一路往心口钻。",
+      "“你若再往剑里渡一丝真气，不用执法堂动手，今晚自己就能冻死在这间柴房。”阴影里转出一道素白身影，裴清霜指尖夹着一只青瓷小瓶，隔着三尺抛进他怀里，“三钱赤阳散，我从内库账房边角顺出来的，够你压住三个时辰的寒脉。”",
+      "“师姐不怕周长老查到你头上？”沈砚接住瓷瓶，指尖顺手将袖中那枚青铜星钥往深处按了按。风声穿过破窗，雪花卷着寒意扑打在残破的青石长阶上，发出细碎而令人不安的沙沙声响。裴清霜神色未动，只道：“山门七十二处暗哨酉时便已换防，周玄机要的不是你活着下山，而是你身上那把剑。”",
+      "沈砚正要开口再问，目光忽然定在裴清霜身后的半扇木窗上。风雪声不知何时收小了半截，檐下挂着的铜铃却没有随风晃动——有人正站在院墙外，以灵力生生隔开了十丈内的落雪。",
+      "下一瞬，回廊青砖上响起一声极沉、极缓的靴底踩雪声。那步声既没有避开碎冰，也不曾急促半分，偏偏在距离窗纸仅剩三步的地方骤然停住；屋角铁盆里最后一点炭火猛地一跳，将两道僵直的影子拉得老长。"
+    ],
+    outlineSegments: [
+      { id: "S1", title: "1 · 踏雪入废院", words: 980, goal: "沈砚避过暗哨潜入西厢废院，发现门轴抹过新油、炭盆仍有余温。", safeGoal: "只写推门察觉余温与戒备，不点破来人修为与身份。" },
+      { id: "S2", title: "2 · 残剑映旧痕", words: 1080, goal: "听雪剑剑脊遇寒气渗出细微裂纹，沈砚强行压住断脉反噬。", safeGoal: "止于剑脊裂痕显现与压伤，不提前交代裂纹背后因果。" },
+      { id: "S3", title: "3 · 裴清霜密谈", words: 1020, goal: "裴清霜冒死抛来赤阳散，通报执法堂周玄机已酉时封山。", safeGoal: "交锋点到封山警讯为止，隐去周玄机后续夺宝安排。" },
+      { id: "S4", title: "4 · 廊外靴声骤停", words: 948, goal: "十丈落雪忽静，窗外青砖上靴声缓缓逼近并在窗纸三步外停住。", safeGoal: "必须停在窗外靴声骤停与烛火一晃，禁止写破门或来人相貌。" }
+    ],
+    newSettings: [
+      { id: "N1", important: true, checked: true, title: "古剑·听雪（损坏程度变化）", before: "完好封存，无裂痕", after: "剑脊出现发丝状细裂痕（寒气渗入引发反噬）", who: "主角与裴清霜知晓", paraIdx: 2 },
+      { id: "N2", important: false, checked: true, title: "沈砚（身体暗伤进展）", before: "雪原断脉旧伤暂隐", after: "寒毒受剑意牵引逆冲心脉，借赤阳散暂压三时辰", who: "主角与裴清霜知晓", paraIdx: 3 },
+      { id: "N3", important: false, checked: true, title: "裴清霜（人物关系变动）", before: "同门试探，立场未明", after: "冒死盗取赤阳散相助，主动泄漏周玄机换防情报", who: "读者已知", paraIdx: 4 },
+      { id: "N4", important: false, checked: true, title: "伏笔 · 青铜星钥（第 68 章埋下）", before: "沈砚贴身秘藏，无人察觉", after: "依然隐藏妥当，执法堂明面只追查听雪剑", who: "仅主角知晓", paraIdx: 5 },
+      { id: "N5", important: false, checked: true, title: "本章故事梗概", before: "待定稿", after: "沈砚携生裂的听雪剑夜入废院，得裴清霜赠药并获知封山追剑；夜半院外强者逼至窗前骤停。", who: "全书脉络", paraIdx: 7 }
+    ],
+    characters: [
+      {
+        id: "shenyan", name: "沈砚", alias: "阿砚 / 剑冢弃徒", faction: "青霄剑阁", status: "存活 · 核心主角", realm: "凝霜境三重",
+        mantra: "“话少，先收剑再看退路。”", color: "#2c584b",
+        customFields: [
+          { k: "骨龄", v: "十九岁" },
+          { k: "隐疾代价", v: "三年前雪原断脉，每动用高阶剑气皆受寒毒反噬" },
+          { k: "贴身信物", v: "青铜星钥（未对第二人示出）" }
+        ],
+        history: [
+          { ch: 1, time: "星历 410 年 春", note: "雪原断脉落入外门杂役院，拜入青霄外峰" },
+          { ch: 68, time: "星历 411 年 秋", note: "于秘境断碑下密得「青铜星钥」，隐藏未报" },
+          { ch: 110, time: "星历 412 年 冬月初三", note: "北境剑冢中拔出「古剑·听雪」，暂封旧伤" },
+          { ch: 141, time: "星历 412 年 腊月廿三", note: "遭暗哨追查，破窗遁入西厢废院" }
+        ]
+      },
+      {
+        id: "peiqingshuang", name: "裴清霜", alias: "清霜师姐", faction: "青霄剑阁", status: "存活 · 关键配角", realm: "凝霜境巅峰",
+        mantra: "“语气冷淡，动手从不犹豫。”", color: "#3d6b82",
+        customFields: [
+          { k: "身份", v: "青霄剑阁内门执剑师姐" },
+          { k: "阵营倾向", v: "表面奉长老令盯防，实则暗查三十年前旧案" }
+        ],
+        history: [
+          { ch: 34, time: "星历 411 年 夏", note: "外门大比首次点拨沈砚剑路" },
+          { ch: 110, time: "星历 412 年 冬月初三", note: "剑冢外围奉命拦查，却放任沈砚带剑离开" },
+          { ch: 141, time: "星历 412 年 腊月廿三", note: "暗中前往内库账房顺出赤阳散" }
+        ]
+      },
+      {
+        id: "zhouxuanji", name: "周玄机", alias: "周长老 / 执法首座", faction: "青霄剑阁", status: "存活 · 关键对手", realm: "化神境中阶",
+        mantra: "“礼数周全，落子绝不留活口。”", color: "#9c4338",
+        customFields: [
+          { k: "真实底牌", v: "三十年前星宫旧变参与者（仅作者知晓）" },
+          { k: "执念目标", v: "古剑·听雪与青铜星钥" }
+        ],
+        history: [
+          { ch: 95, time: "星历 412 年 深秋", note: "接掌山门执法堂，全面收紧外峰出入" },
+          { ch: 138, time: "星历 412 年 腊月廿一", note: "下达七十二哨密令，严盯西麓动向" }
+        ]
+      },
+      {
+        id: "oldman", name: "星陨老者", alias: "守院瞎眼翁", faction: "星陨余脉", status: "存活 · 关键配角", realm: "未知（化神以上）",
+        mantra: "“沙哑慢语，似睡未睡。”", color: "#8a6835",
+        customFields: [
+          { k: "潜伏地", v: "青霄山门外废柴院周边" },
+          { k: "立场", v: "中立偏试探，守护星宫遗脉" }
+        ],
+        history: [
+          { ch: 109, time: "星历 412 年 冬", note: "远眺剑冢寒气异象，留下半句古偈" }
+        ]
+      }
+    ],
+    graphNodes: [
+      { id: "shenyan", label: "沈砚", faction: "青霄剑阁", realm: "凝霜境三重", x: 350, y: 210, color: "#2c584b" },
+      { id: "peiqingshuang", label: "裴清霜", faction: "青霄剑阁", realm: "凝霜境巅峰", x: 160, y: 120, color: "#3d6b82" },
+      { id: "zhouxuanji", label: "周玄机", faction: "青霄剑阁", realm: "化神境中阶", x: 560, y: 120, color: "#9c4338" },
+      { id: "oldman", label: "星陨老者", faction: "星陨余脉", realm: "深不可探", x: 560, y: 310, color: "#8a6835" },
+      { id: "master", label: "青霄掌门", faction: "青霄剑阁", realm: "化神境巅峰", x: 350, y: 55, color: "#5e5778" },
+      { id: "smith", label: "玄铁阁主", faction: "中立隐士", realm: "化神境初阶", x: 160, y: 310, color: "#686e66" }
+    ],
+    graphEdges: [
+      { from: "peiqingshuang", to: "shenyan", label: "奉命盯防（141章前）", label142: "冒死送药掩护（142章定稿）", minCh: 1, color: "#3d6b82" },
+      { from: "zhouxuanji", to: "shenyan", label: "密令追查听雪剑", minCh: 110, color: "#b54035" },
+      { from: "zhouxuanji", to: "peiqingshuang", label: "上下级怀疑", minCh: 138, color: "#b46918" },
+      { from: "master", to: "zhouxuanji", label: "暗中制衡", minCh: 68, color: "#5e5778" },
+      { from: "oldman", to: "shenyan", label: "星钥感应试探（142章末）", minCh: 142, color: "#8a6835" },
+      { from: "smith", to: "shenyan", label: "修剑旧约", minCh: 110, color: "#686e66" }
+    ],
+    realms: [
+      { level: "一阶 · 炼气境", span: "120 岁", cap: "御气三尺，仅可强身健步", cond: "引气入脉打通十二正经", rep: "外门弟子" },
+      { level: "二阶 · 筑基境", span: "220 岁", cap: "灵力化液，可短暂御物", cond: "灵泉凝台，无杂气冲窍", rep: "内门执事" },
+      { level: "三阶 · 凝霜境", span: "400 岁", cap: "剑气透体十丈，能以域隔雪", cond: "渡过三次寒脉洗髓（沈砚受断脉限制）", rep: "沈砚、裴清霜" },
+      { level: "四阶 · 化神境", span: "800 岁", cap: "神识覆盖百里，可封锁整座山门", cond: "神魂凝实，悟得一方道意", rep: "周玄机、玄铁阁主" },
+      { level: "五阶 · 斩星境", span: "1500 岁+", cap: "一剑引动天象星陨，现世绝迹", cond: "需集齐星钥印证（暂属传说）", rep: "星宫古祖（已陨）" }
+    ],
+    skills: [
+      { name: "听雪剑诀", rank: "地阶上品", user: "沈砚", userCharId: "shenyan", effect: "借环境寒霜凝成七重剑影，越冷威力越强。", cost: "每出三剑寒毒倒灌一次；无真气续脉则冻伤经络。" },
+      { name: "赤阳心经", rank: "玄阶上品", user: "裴清霜", userCharId: "peiqingshuang", effect: "化气为阳炎，短时克制阴寒毒脉。", cost: "与自身冰灵根相冲，长期催动会灼伤丹田。" },
+      { name: "执法寒印", rank: "地阶中品", user: "周玄机", userCharId: "zhouxuanji", effect: "十丈内封锁灵力流转与传讯玉简。", cost: "须耗费一枚宗门玄冰令，冷却三日。" },
+      { name: "星陨步", rank: "残缺天阶", user: "沈砚（刚入门）", userCharId: "shenyan", effect: "借星光微弱折跃三步，踏雪无痕。", cost: "极耗神识，连续施展两次必致目眩失明半刻。" }
+    ],
+    items: [
+      {
+        id: "item-tingxue", name: "古剑·听雪", kind: "唯一本命灵器", owner: "沈砚（贴身封存）", ownerCharId: "shenyan",
+        status: "剑脊出现发丝状细裂痕",
+        desc: "剑身长三尺二寸，通体呈半透明霜青色，遇真气则生微鸣。内里封印着半缕星宫寒髓。",
+        flow: ["北境剑冢深埋三百年", "第 110 章：沈砚拔剑认主", "第 141 章：封布随沈砚潜逃", "第 142 章：受寒脉引动出现裂痕"]
+      },
+      {
+        id: "item-key", name: "青铜星钥", kind: "唯一剧情关键信物", owner: "沈砚（袖底暗藏）", ownerCharId: "shenyan",
+        status: "完整 · 仅主角知晓",
+        desc: "掌心大小的古铜残钥，刻有二十八宿错位星纹，是开启星宫旧藏的唯一凭证。",
+        flow: ["第 68 章：沈砚在秘境断碑下拾得", "第 69~142 章：始终缝于暗袋，未示外人"]
+      },
+      {
+        id: "item-pill", name: "三钱赤阳散", kind: "一次性消耗丹药", owner: "沈砚（由裴清霜转赠）", ownerCharId: "shenyan",
+        status: "可用（可压制寒毒三时辰）",
+        desc: "青霄内库秘制阳属性散剂，可强行融开寒脉凝冰。",
+        flow: ["第 142 章：裴清霜从内库账房顺出赠予沈砚"]
+      }
+    ],
+    locations: [
+      { id: "wasteyard", name: "西厢废柴院", region: "青霄山门外西麓", owner: "无主弃院", desc: "破败十余年的杂役旧院，距山门暗哨百丈，门轴今夜却被人悄悄抹了新油。", x: 245, y: 225, ch: "第 142 章主场景" },
+      { id: "sect", name: "青霄主峰山门", region: "青霄宗腹地", owner: "青霄掌门 / 执法堂", desc: "七十二处暗哨酉时换防，现由周玄机亲掌戒严令，严禁携剑下山。", x: 400, y: 150, ch: "第 1~141 章" },
+      { id: "grave", name: "北境古剑冢", region: "极北冰原", owner: "三宗共禁之地", desc: "常年暴雪，地底埋着上古战剑与星宫残迹，听雪剑出土之地。", x: 155, y: 85, ch: "第 108~112 章" },
+      { id: "ruins", name: "陨星古宫遗迹", region: "东海断崖下", owner: "星陨余脉暗桩", desc: "三十年前惨变爆发之地，青铜星钥所指的终局秘地。", x: 560, y: 245, ch: "预计第 180 章解锁" }
+    ],
+    threads: [
+      { id: "T1", name: "青铜星钥来历与星宫开启", start: "第 68 章", latest: "第 142 章（仍隐藏未露）", target: "第二卷末 / 第三卷", status: "推进中" },
+      { id: "T2", name: "听雪剑裂纹与寒髓反噬根源", start: "第 110 章", latest: "第 142 章（裂痕加深半寸）", target: "第 150 章前后", status: "推进中" },
+      { id: "T3", name: "周玄机三十年前叛逃星宫旧账", start: "第 95 章", latest: "第 138 章（封山追剑）", target: "第 145~155 章", status: "未填" },
+      { id: "T4", name: "外门大比断剑赔偿风波", start: "第 21 章", latest: "第 42 章（玄铁阁主代偿收尾）", target: "第 42 章", status: "已回收" }
+    ],
+    calendarSystem: "星历（一岁四时十二月，朔望计日）",
+    currentStoryTime: "星历 412 年 · 腊月廿三 · 子夜前",
+    chronicles: [
+      { time: "星历 382 年 秋", event: "陨星古宫突发剧变，星陨一脉分散隐匿，周玄机改名投奔青霄。", ch: "第 95 章回忆" },
+      { time: "星历 410 年 正月", event: "沈砚雪原遇袭断脉，携残躯入青霄外门杂役院。", ch: "第 1 章" },
+      { time: "星历 411 年 八月", event: "外门秘境开启，沈砚在断碑后拾得青铜星钥。", ch: "第 68 章" },
+      { time: "星历 412 年 冬月初三", event: "北境剑冢暴雪，古剑听雪认主沈砚，惊动多方势力。", ch: "第 110 章" },
+      { time: "星历 412 年 腊月廿三 夜", event: "山门七十二暗哨换防；沈砚避入西厢废院，裴清霜密送赤阳散。", ch: "第 141~142 章" }
+    ],
+    oldChapters: {
+      68: { title: "第 68 章《石碑残钥》", summary: "沈砚随外门队伍误入北麓秘境，在半截风化星碑底座摸到一枚冰凉青铜星钥，恰逢山崩未及细看便收入袖底。", body: ["秘境穹顶的碎石还在簌簌往下落，沈砚蹲在半截倾倒的古碑后，指尖恰好触到石缝里一枚棱角生锈的铜片。", "铜片只有两指宽，入手却沉得像一块寒铁。借着缝隙漏进来的微光，他隐约辨出背面刻着半圈北斗星纹，另一端则像一把被硬生生掰断的古钥。"] },
+      110: { title: "第 110 章《剑鸣北境》", summary: "北境剑冢百剑齐鸣，沈砚以断脉之躯拔出霜青古剑听雪，宗门暗流自此转向。", body: ["冰崖裂开的一瞬，插在最深处的那柄霜青长剑忽然发出一声清越长吟，百丈内积雪被剑气震起三尺。", "裴清霜站在外围石阶上，袖中传讯玉简亮了又暗，终究没有按下去。"] },
+      141: { title: "第 141 章《雪夜叩门》", summary: "执法堂封锁外峰，沈砚赶在哨兵合围前破窗遁入西墙外风雪。", body: ["木门外响起第一声铁靴叩门时，沈砚已经把听雪剑用油布一层层裹死，反手扣紧窗栓。", "寒风扑面灌进衣领，他翻身跃出西墙，身形转瞬没入漫天大雪。"] }
+    },
+    bookCorpus: [
+      { ch: 68, title: "第 68 章《石碑残钥》", text: "沈砚拂去碑底厚灰，指尖触及一枚冰凉的青铜星钥，纹路与师门壁画如出一辙。" },
+      { ch: 110, title: "第 110 章《剑鸣北境》", text: "听雪出鞘半寸，满窟寒霜应声而碎，周玄机远眺剑气，眉头微蹙。" },
+      { ch: 138, title: "第 138 章《执法密令》", text: "周玄机把玩着密折冷笑，命山门七十二哨暗中盯死西麓裴清霜一脉。" },
+      { ch: 141, title: "第 141 章《雪夜叩门》", text: "沈砚未等木门洞开，握紧听雪破窗跃入飞雪，直奔外院废柴房。" },
+      { ch: 142, title: "第 142 章《残剑听雪》（当前章）", text: "古剑听雪的剑脊悄然裂开细痕；沈砚按住袖中青铜星钥，听闻周玄机欲夺此剑。" }
+    ]
+  };
+
+  /* Helpers */
+  function toast(msg) {
+    const el = document.getElementById("toastBox");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function decorateProse(raw) {
+    let out = esc(raw);
+    if (!state.ignoreCliche) {
+      state.bannedPhrases.forEach((ph) => {
+        if (ph && out.includes(esc(ph))) {
+          out = out.split(esc(ph)).join('<span class="wavy-cliche" data-wavy="cliche">' + esc(ph) + '</span>');
+        }
+      });
+    }
+    const sim = "风声穿过破窗，雪花卷着寒意扑打在残破的青石长阶上，发出细碎而令人不安的沙沙声响。";
+    if (!state.ignoreSimilar && out.includes(sim)) {
+      out = out.replace(sim, '<span class="wavy-similar" data-wavy="similar">' + sim + '</span>');
+    }
+    return out;
+  }
+
+  function getEditorEl() { return document.getElementById("chapterEditor"); }
+
+  function syncEditorToState() {
+    const ed = getEditorEl();
+    if (!ed) return;
+    const ps = Array.from(ed.querySelectorAll("p"));
+    if (ps.length) {
+      state.chapterParagraphs = ps.map((p) => (p.innerText || p.textContent || "").trim()).filter(Boolean);
+      if (!state.chapterParagraphs.length) state.chapterParagraphs = [""];
+    }
+    updateWordCount();
+  }
+
+  function updateWordCount() {
+    const ed = getEditorEl();
+    const txt = ed ? (ed.innerText || ed.textContent || "") : state.chapterParagraphs.join("");
+    const cnt = txt.replace(/\s+/g, "").length;
+    document.getElementById("wordCountText").textContent = cnt.toLocaleString() + " 字";
+  }
+
+  function updateCostDisplay() {
+    const str = "¥" + state.totalCostYuan.toFixed(2);
+    document.getElementById("btnCostDetail").textContent = "本章开销 " + str;
+    document.getElementById("costPopoverTotal").textContent = str;
+  }
+
+  /* Character Portrait & Item Inline SVG */
+  function renderPortraitSvg(charObj) {
+    const c = charObj.color || "#2c584b";
+    return '<svg width="96" height="116" viewBox="0 0 96 116" style="border-radius:8px;border:1px solid var(--border);background:var(--bg-bar);">' +
+      '<rect x="0" y="0" width="96" height="116" fill="' + c + '" opacity="0.12"/>' +
+      '<circle cx="48" cy="42" r="18" fill="' + c + '" opacity="0.28" stroke="' + c + '" stroke-width="1.6"/>' +
+      '<path d="M22 104 C22 76, 74 76, 74 104" fill="' + c + '" opacity="0.24" stroke="' + c + '" stroke-width="1.6"/>' +
+      '<path d="M32 34 Q48 18 64 34" fill="none" stroke="' + c + '" stroke-width="2"/>' +
+      '<text x="48" y="108" text-anchor="middle" font-size="11" font-weight="600" fill="' + c + '">' + esc(charObj.name) + '</text>' +
+    '</svg>';
+  }
+
+  function renderItemSvg(itemObj) {
+    if (itemObj.id === "item-tingxue") {
+      return '<svg width="78" height="78" viewBox="0 0 80 80" style="border-radius:8px;border:1px solid var(--border);background:var(--bg-bar);flex-shrink:0;">' +
+        '<line x1="18" y1="62" x2="62" y2="18" stroke="#2c584b" stroke-width="3" stroke-linecap="round"/>' +
+        '<line x1="25" y1="45" x2="35" y2="55" stroke="#b46918" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M44 36 L47 33" stroke="#b54035" stroke-width="1.6"/>' +
+      '</svg>';
+    }
+    return '<svg width="78" height="78" viewBox="0 0 80 80" style="border-radius:8px;border:1px solid var(--border);background:var(--bg-bar);flex-shrink:0;">' +
+      '<circle cx="40" cy="30" r="11" fill="none" stroke="#8a6835" stroke-width="2.2"/>' +
+      '<line x1="40" y1="41" x2="40" y2="62" stroke="#8a6835" stroke-width="2.2"/>' +
+      '<line x1="40" y1="53" x2="50" y2="53" stroke="#8a6835" stroke-width="2.2"/>' +
+      '<line x1="40" y1="59" x2="47" y2="59" stroke="#8a6835" stroke-width="2.2"/>' +
+    '</svg>';
+  }
+
+  /* Reusable Views for Tabs & Split Pane */
+  function buildGraphHtml(containerIdPrefix) {
+    const filteredNodes = state.graphNodes.filter((n) => state.graphFaction === "全部" || n.faction === state.graphFaction);
+    const nodeIds = new Set(filteredNodes.map((n) => n.id));
+    const filteredEdges = state.graphEdges.filter((e) => e.minCh <= state.graphEpoch && nodeIds.has(e.from) && nodeIds.has(e.to));
+    const selNode = state.graphNodes.find((n) => n.id === state.selectedNodeId) || state.graphNodes[0];
+
+    const svgW = 720;
+    const svgH = 400;
+    const edgeSvg = filteredEdges.map((e, idx) => {
+      const a = state.graphNodes.find((n) => n.id === e.from);
+      const b = state.graphNodes.find((n) => n.id === e.to);
+      if (!a || !b) return "";
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2 - 22;
+      const text = (state.graphEpoch >= 142 && e.label142) ? e.label142 : e.label;
+      return '<g>' +
+        '<path d="M ' + a.x + ' ' + a.y + ' Q ' + mx + ' ' + my + ' ' + b.x + ' ' + b.y + '" fill="none" stroke="' + e.color + '" stroke-width="2" stroke-opacity="0.72" marker-end="url(#arrow-' + containerIdPrefix + ')"/>' +
+        '<rect x="' + (mx - 58) + '" y="' + (my - 9) + '" width="116" height="18" rx="4" fill="var(--bg-paper)" stroke="' + e.color + '" stroke-opacity="0.45"/>' +
+        '<text x="' + mx + '" y="' + (my + 4) + '" text-anchor="middle" font-size="10.5" fill="var(--text-sub)">' + esc(text) + '</text>' +
+      '</g>';
+    }).join("");
+
+    const nodeSvg = filteredNodes.map((n) => {
+      const isSel = n.id === selNode.id;
+      return '<g class="graph-node" data-node-id="' + n.id + '" transform="translate(' + n.x + ',' + n.y + ')" style="cursor:grab;">' +
+        '<circle r="31" fill="var(--bg-paper)" stroke="' + n.color + '" stroke-width="' + (isSel ? 3 : 1.8) + '"/>' +
+        (isSel ? '<circle r="36" fill="none" stroke="' + n.color + '" stroke-width="1" stroke-dasharray="3 3"/>' : '') +
+        '<text y="-2" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--text-main)">' + esc(n.label) + '</text>' +
+        '<text y="13" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">' + esc(n.realm) + '</text>' +
+      '</g>';
+    }).join("");
+
+    return '<div class="graph-toolbar">' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<strong style="font-size:13px;">人物关系图谱</strong>' +
+        '<div class="seg-row">' +
+          ["全部", "青霄剑阁", "星陨余脉", "中立隐士"].map((f) =>
+            '<button class="seg-item ' + (state.graphFaction === f ? "active" : "") + '" data-gfaction="' + f + '" type="button">' + f + '</button>'
+          ).join("") +
+        '</div>' +
+        '<div class="seg-row">' +
+          '<button class="seg-item ' + (state.graphEpoch === 68 ? "active" : "") + '" data-gepoch="68" type="button">第一卷</button>' +
+          '<button class="seg-item ' + (state.graphEpoch === 141 ? "active" : "") + '" data-gepoch="141" type="button">截至 141 章</button>' +
+          '<button class="seg-item ' + (state.graphEpoch === 142 ? "active" : "") + '" data-gepoch="142" type="button">含 142 章新关系</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:5px;">' +
+        '<button class="btn small" data-gzoom="out" type="button">-</button>' +
+        '<span style="font-size:11.5px;min-width:40px;text-align:center;">' + Math.round(state.graphZoom * 100) + '%</span>' +
+        '<button class="btn small" data-gzoom="in" type="button">+</button>' +
+        '<button class="btn small" data-gzoom="reset" type="button">重置</button>' +
+        '<button class="btn small primary" data-gexport="1" type="button">导出矢量图</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="graph-stage">' +
+      '<div class="graph-svg-wrap" style="cursor:grab;">' +
+        '<svg class="graph-svg" width="100%" height="100%" viewBox="0 0 ' + svgW + ' ' + svgH + '">' +
+          '<defs><marker id="arrow-' + containerIdPrefix + '" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)"/></marker></defs>' +
+          '<g class="graph-world" transform="translate(' + (360 + state.graphPan.x) + ',' + (200 + state.graphPan.y) + ') scale(' + state.graphZoom + ') translate(-360,-200)">' +
+            edgeSvg + nodeSvg +
+          '</g>' +
+        '</svg>' +
+        '<div style="position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--text-muted);background:var(--bg-paper);padding:2px 8px;border-radius:6px;border:1px solid var(--border);">提示：拖拽空白平移 · 滚轮缩放 · 拖动节点调位 · 双击节点进档案</div>' +
+      '</div>' +
+      (containerIdPrefix === "full"
+        ? '<aside class="graph-inspector">' +
+            '<div style="font-weight:600;">节点速览</div>' +
+            '<div class="rcard">' +
+              '<div class="rcard-head"><span>' + esc(selNode.label) + '</span><span class="tag">' + esc(selNode.faction) + '</span></div>' +
+              '<div style="font-size:12px;color:var(--text-sub);line-height:1.6;">境界：' + esc(selNode.realm) + '<br />当前焦点与全书关系边自动同步。</div>' +
+              '<div style="display:flex;gap:6px;margin-top:10px;">' +
+                '<button class="btn small primary" data-open-char="' + selNode.id + '" type="button">打开完整档案</button>' +
+              '</div>' +
+            '</div>' +
+          '</aside>'
+        : '') +
+    '</div>';
+  }
+
+  let activeDragState = null;
+  const defaultNodePos = {
+    shenyan: [350, 210],
+    peiqingshuang: [160, 120],
+    zhouxuanji: [560, 120],
+    oldman: [560, 310],
+    master: [350, 55],
+    smith: [160, 310]
+  };
+
+  window.addEventListener("mousemove", (e) => {
+    if (!activeDragState) return;
+    const svg = activeDragState.rootEl.querySelector("svg.graph-svg");
+    if (!svg) return;
+    if (activeDragState.mode === "node") {
+      const world = svg.querySelector("g.graph-world");
+      if (!world) return;
+      const ctm = world.getScreenCTM();
+      if (!ctm) return;
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX;
+      pt.y = e.clientY;
+      const wp = pt.matrixTransform(ctm.inverse());
+      const node = state.graphNodes.find((n) => n.id === activeDragState.nodeId);
+      if (!node) return;
+      node.x = Math.max(-180, Math.min(900, Math.round(wp.x)));
+      node.y = Math.max(-120, Math.min(520, Math.round(wp.y)));
+      activeDragState.moved = true;
+      renderAllDynamicViews();
+    } else if (activeDragState.mode === "pan") {
+      const rect = svg.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const scaleX = 720 / rect.width;
+      const scaleY = 400 / rect.height;
+      const dx = (e.clientX - activeDragState.startX) * scaleX;
+      const dy = (e.clientY - activeDragState.startY) * scaleY;
+      state.graphPan.x = Math.round(activeDragState.panX + dx);
+      state.graphPan.y = Math.round(activeDragState.panY + dy);
+      activeDragState.moved = true;
+      renderAllDynamicViews();
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (!activeDragState) return;
+    const needClickRefresh = !activeDragState.moved;
+    activeDragState = null;
+    if (needClickRefresh) renderAllDynamicViews();
+  });
+
+  function bindGraphEvents(rootEl) {
+    rootEl.querySelectorAll("[data-gfaction]").forEach((b) => {
+      b.addEventListener("click", () => { state.graphFaction = b.dataset.gfaction; renderAllDynamicViews(); });
+    });
+    rootEl.querySelectorAll("[data-gepoch]").forEach((b) => {
+      b.addEventListener("click", () => { state.graphEpoch = Number(b.dataset.gepoch); renderAllDynamicViews(); });
+    });
+    rootEl.querySelectorAll("[data-gzoom]").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (b.dataset.gzoom === "in") state.graphZoom = Math.min(1.8, +(state.graphZoom + 0.15).toFixed(2));
+        else if (b.dataset.gzoom === "out") state.graphZoom = Math.max(0.55, +(state.graphZoom - 0.15).toFixed(2));
+        else {
+          state.graphZoom = 1;
+          state.graphPan = { x: 0, y: 0 };
+          state.graphNodes.forEach((n) => {
+            if (defaultNodePos[n.id]) {
+              n.x = defaultNodePos[n.id][0];
+              n.y = defaultNodePos[n.id][1];
+            }
+          });
+        }
+        renderAllDynamicViews();
+      });
+    });
+    rootEl.querySelectorAll("[data-gexport]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const svg = rootEl.querySelector("svg.graph-svg");
+        if (!svg) return;
+        const blob = new Blob([svg.outerHTML], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "长夜斩星录_人物关系图.svg";
+        a.click();
+        URL.revokeObjectURL(url);
+        toast("已导出矢量人物关系图");
+      });
+    });
+    rootEl.querySelectorAll("[data-open-char]").forEach((b) => {
+      b.addEventListener("click", () => openCharacterTab(b.dataset.openChar));
+    });
+
+    rootEl.querySelectorAll(".graph-node").forEach((g) => {
+      g.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        state.selectedNodeId = g.dataset.nodeId;
+        activeDragState = { mode: "node", nodeId: g.dataset.nodeId, rootEl, moved: false };
+      });
+      g.addEventListener("dblclick", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openCharacterTab(g.dataset.nodeId);
+      });
+    });
+
+    const wrap = rootEl.querySelector(".graph-svg-wrap");
+    if (wrap) {
+      wrap.addEventListener("mousedown", (e) => {
+        if (e.target.closest(".graph-node")) return;
+        e.preventDefault();
+        activeDragState = {
+          mode: "pan",
+          startX: e.clientX,
+          startY: e.clientY,
+          panX: state.graphPan.x,
+          panY: state.graphPan.y,
+          rootEl,
+          moved: false
+        };
+      });
+      wrap.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.08 : 0.92;
+        state.graphZoom = Math.min(1.8, Math.max(0.55, +(state.graphZoom * factor).toFixed(2)));
+        renderAllDynamicViews();
+      }, { passive: false });
+    }
+  }
+
+  function buildCharDetailHtml(charId) {
+    const c = state.characters.find((x) => x.id === charId) || state.characters[0];
+    const ownedItems = state.items.filter((it) => it.ownerCharId === c.id);
+    const learnedSkills = state.skills.filter((sk) => sk.userCharId === c.id);
+    return '<div class="wide-wrap" style="max-width:760px;">' +
+      '<div class="profile-hero">' +
+        '<div class="portrait-frame">' +
+          renderPortraitSvg(c) +
+          '<button class="btn small" data-upload-portrait="' + c.id + '" type="button">本地替换立绘</button>' +
+          '<button class="btn small" data-ai-portrait="' + c.id + '" type="button" style="color:var(--text-muted);">AI 生图（预留）</button>' +
+        '</div>' +
+        '<div style="flex:1;min-width:0;">' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+            '<h2 style="margin:0;font-size:20px;">' + esc(c.name) + '</h2>' +
+            '<span class="tag ok">' + esc(c.realm) + '</span>' +
+            '<span class="tag">' + esc(c.faction) + '</span>' +
+            '<span class="tag">' + esc(c.status) + '</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px;color:var(--text-sub);line-height:1.7;">' +
+            '<strong>别名 / 称谓：</strong>' + esc(c.alias) + '<br />' +
+            '<strong>说话口癖与行动特征：</strong>' + esc(c.mantra) +
+          '</div>' +
+          '<div style="margin-top:12px;">' +
+            '<div style="font-weight:600;font-size:12px;margin-bottom:6px;">自定义人物字段</div>' +
+            '<div style="display:flex;flex-direction:column;gap:5px;">' +
+              c.customFields.map((f, idx) =>
+                '<div style="display:flex;gap:8px;align-items:center;font-size:12px;background:var(--bg-bar);padding:5px 9px;border-radius:6px;">' +
+                  '<strong style="min-width:86px;">' + esc(f.k) + '</strong>' +
+                  '<span style="flex:1;color:var(--text-sub);">' + esc(f.v) + '</span>' +
+                  '<button class="btn small" data-del-cfield="' + c.id + ':' + idx + '" type="button">删</button>' +
+                '</div>'
+              ).join("") +
+            '</div>' +
+            '<div style="display:flex;gap:6px;margin-top:8px;">' +
+              '<input class="input-box" id="cfKey-' + c.id + '" type="text" placeholder="字段名（如 弱点/师承）" style="width:150px;" />' +
+              '<input class="input-box" id="cfVal-' + c.id + '" type="text" placeholder="字段内容..." style="flex:1;" />' +
+              '<button class="btn small primary" data-add-cfield="' + c.id + '" type="button">+ 新增字段</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rcard">' +
+        '<div class="rcard-head"><span>关联资产 · 持有法宝与已习得功法（点击直达详情）</span></div>' +
+        '<div style="display:flex;flex-direction:column;gap:8px;font-size:12px;">' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            '<strong style="min-width:68px;color:var(--text-sub);">持有法宝：</strong>' +
+            (ownedItems.length
+              ? ownedItems.map((it) => '<button class="btn small" data-jump-item="' + it.id + '" type="button">' + esc(it.name) + '（' + esc(it.status) + '）</button>').join("")
+              : '<span style="color:var(--text-muted);">暂无登记唯一法宝</span>') +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            '<strong style="min-width:68px;color:var(--text-sub);">已学功法：</strong>' +
+            (learnedSkills.length
+              ? learnedSkills.map((sk) => '<button class="btn small" data-jump-skill="' + esc(sk.name) + '" type="button">' + esc(sk.name) + ' · ' + esc(sk.rank) + '</button>').join("")
+              : '<span style="color:var(--text-muted);">暂无登记专属功法</span>') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rcard">' +
+        '<div class="rcard-head"><span>按章成长与变更履历（取代全局滑块，跨千章依然清晰）</span></div>' +
+        '<table class="data-table">' +
+          '<thead><tr><th style="width:82px;">章节</th><th style="width:150px;">故事时间</th><th>重要状态变化</th></tr></thead>' +
+          '<tbody>' +
+            c.history.map((h) =>
+              '<tr><td><button class="btn small" data-open-old-ch="' + h.ch + '" type="button">第 ' + h.ch + ' 章</button></td><td>' + esc(h.time) + '</td><td>' + esc(h.note) + '</td></tr>'
+            ).join("") +
+          '</tbody>' +
+        '</table>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function buildRealmHtml() {
+    return '<div class="wide-wrap" style="max-width:820px;">' +
+      '<div class="wide-head">' +
+        '<div><h2 class="wide-title">境界与力量体系划分</h2><div style="font-size:12px;color:var(--text-sub);">写打斗和突破章节时会自动对照此表约束战力，防止写崩。</div></div>' +
+        '<button class="btn small primary" id="btnAddRealm" type="button">+ 新增阶位</button>' +
+      '</div>' +
+      '<table class="data-table">' +
+        '<thead><tr><th>阶位名称</th><th>寿元</th><th>战力上限与表现</th><th>晋升限制条件</th><th>代表人物</th></tr></thead>' +
+        '<tbody>' +
+          state.realms.map((r) =>
+            '<tr><td><strong>' + esc(r.level) + '</strong></td><td>' + esc(r.span) + '</td><td>' + esc(r.cap) + '</td><td>' + esc(r.cond) + '</td><td>' + esc(r.rep) + '</td></tr>'
+          ).join("") +
+        '</tbody>' +
+      '</table>' +
+    '</div>';
+  }
+
+  function buildItemDetailHtml(itemId) {
+    const it = state.items.find((x) => x.id === itemId) || state.items[0];
+    return '<div class="wide-wrap" style="max-width:740px;">' +
+      '<div class="profile-hero">' +
+        renderItemSvg(it) +
+        '<div style="flex:1;">' +
+          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">' +
+            '<h2 style="margin:0;font-size:18px;">' + esc(it.name) + '</h2>' +
+            '<span class="tag">' + esc(it.kind) + '</span>' +
+            '<span class="tag ok">' + esc(it.status) + '</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px;color:var(--text-sub);margin-bottom:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            '<strong>当前归属：</strong><span>' + esc(it.owner) + '</span>' +
+            (it.ownerCharId ? '<button class="btn small" data-jump-char="' + it.ownerCharId + '" type="button">查看人物档案 →</button>' : '') +
+          '</div>' +
+          '<div style="font-size:12.5px;color:var(--text-sub);line-height:1.6;">' + esc(it.desc) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rcard">' +
+        '<div class="rcard-head"><span>完整流转与损毁记录</span></div>' +
+        '<div style="display:flex;flex-direction:column;gap:8px;padding:4px 0;">' +
+          it.flow.map((step, i) =>
+            '<div style="display:flex;align-items:center;gap:10px;font-size:12.5px;">' +
+              '<span class="tag ok">' + (i + 1) + '</span><span>' + esc(step) + '</span>' +
+            '</div>'
+          ).join("") +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* Tab & Split Management */
+  function openTab(tabObj) {
+    const existing = state.tabs.find((t) => t.id === tabObj.id);
+    if (!existing) state.tabs.push(tabObj);
+    state.activeTabId = tabObj.id;
+    switchSpace("write");
+    renderWorkbench();
+  }
+
+  function openCharacterTab(charId) {
+    const c = state.characters.find((x) => x.id === charId);
+    if (!c) return;
+    openTab({ id: "char-" + c.id, kind: "char", charId: c.id, title: c.name + " · 人物档案" });
+  }
+
+  function renderTabsBar() {
+    const bar = document.getElementById("tabBar");
+    bar.innerHTML = state.tabs.map((t) =>
+      '<button class="doc-tab ' + (t.id === state.activeTabId ? "active" : "") + '" data-tab-id="' + t.id + '" type="button">' +
+        '<span>' + esc(t.title) + '</span>' +
+        (t.pinned ? "" : '<span class="tab-close" data-close-tab="' + t.id + '">×</span>') +
+      '</button>'
+    ).join("");
+
+    bar.querySelectorAll("[data-tab-id]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        if (e.target.dataset.closeTab) return;
+        syncEditorToState();
+        state.activeTabId = btn.dataset.tabId;
+        const tab = state.tabs.find((x) => x.id === state.activeTabId);
+        if (tab && tab.kind === "chapter") state.activeChapterId = 142;
+        if (tab && tab.kind === "history-chapter") state.activeChapterId = tab.ch;
+        renderWorkbench();
+      });
+    });
+
+    bar.querySelectorAll("[data-close-tab]").forEach((x) => {
+      x.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const cid = x.dataset.closeTab;
+        const idx = state.tabs.findIndex((t) => t.id === cid);
+        state.tabs = state.tabs.filter((t) => t.id !== cid);
+        if (state.activeTabId === cid) {
+          const fallback = state.tabs[Math.max(0, idx - 1)] || state.tabs[0];
+          state.activeTabId = fallback.id;
+        }
+        renderWorkbench();
+      });
+    });
+  }
+
+  function renderPrimaryPane() {
+    const pane = document.getElementById("primaryPane");
+    const tab = state.tabs.find((t) => t.id === state.activeTabId) || state.tabs[0];
+
+    if (tab.kind === "chapter") {
+      pane.innerHTML =
+        '<div class="pane-scroll" id="editorCanvas">' +
+          '<div class="paper-col">' +
+            '<div class="prose-header">' +
+              '<h1 class="prose-h1">第一百四十二章 残剑听雪</h1>' +
+              '<div class="prose-sub">' +
+                '<span>视角：沈砚</span>' +
+                '<span id="paperHookText">章末悬念：' + esc(state.hookType) + '</span>' +
+                '<span>提示：自由打字分段，拖选任意文字可唤出 AI 改写</span>' +
+              '</div>' +
+            '</div>' +
+            '<div id="chapterEditor" class="chapter-prose" contenteditable="true" spellcheck="false">' +
+              state.chapterParagraphs.map((txt) => "<p>" + decorateProse(txt) + "</p>").join("") +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      bindEditorInteractions();
+      updateWordCount();
+      return;
+    }
+
+    if (tab.kind === "history-chapter") {
+      const old = state.oldChapters[tab.ch];
+      pane.innerHTML =
+        '<div class="pane-scroll">' +
+          '<div class="paper-col">' +
+            '<div class="prose-header">' +
+              '<h1 class="prose-h1">' + esc(old.title) + '</h1>' +
+              '<div class="prose-sub"><span class="tag ok">已定稿历史章节（只读浏览）</span><span>右侧栏已自动切换为本章设定快照</span></div>' +
+            '</div>' +
+            '<div class="rcard" style="margin-bottom:20px;"><strong>本章摘要：</strong>' + esc(old.summary) + '</div>' +
+            '<div class="chapter-prose" style="cursor:default;">' +
+              old.body.map((p) => "<p>" + esc(p) + "</p>").join("") +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+
+    if (tab.kind === "graph") {
+      pane.innerHTML = '<div class="graph-space">' + buildGraphHtml("tab") + '</div>';
+      bindGraphEvents(pane);
+      return;
+    }
+
+    if (tab.kind === "char") {
+      pane.innerHTML = '<div class="pane-scroll" style="padding:24px 28px;">' + buildCharDetailHtml(tab.charId) + '</div>';
+      bindAssetActionHandlers(pane);
+      return;
+    }
+
+    if (tab.kind === "realm") {
+      pane.innerHTML = '<div class="pane-scroll" style="padding:24px 28px;">' + buildRealmHtml() + '</div>';
+      bindAssetActionHandlers(pane);
+      return;
+    }
+
+    if (tab.kind === "item") {
+      pane.innerHTML = '<div class="pane-scroll" style="padding:24px 28px;">' + buildItemDetailHtml(tab.itemId) + '</div>';
+      bindAssetActionHandlers(pane);
+    }
+  }
+
+  function renderSecondaryPane() {
+    const sec = document.getElementById("secondaryPane");
+    sec.classList.toggle("open", state.splitOpen);
+    document.getElementById("btnToggleSplit").classList.toggle("active", state.splitOpen);
+    if (!state.splitOpen) return;
+
+    document.getElementById("splitSelect").value = state.splitSource;
+    const body = document.getElementById("secondaryBody");
+    if (state.splitSource === "graph") {
+      body.style.padding = "0";
+      body.innerHTML = '<div class="graph-space" style="height:100%;">' + buildGraphHtml("split") + '</div>';
+      bindGraphEvents(body);
+    } else if (state.splitSource === "realm") {
+      body.style.padding = "18px 20px 60px";
+      body.innerHTML = buildRealmHtml();
+      bindAssetActionHandlers(body);
+    } else if (state.splitSource === "char-shenyan") {
+      body.style.padding = "18px 20px 60px";
+      body.innerHTML = buildCharDetailHtml("shenyan");
+      bindAssetActionHandlers(body);
+    } else if (state.splitSource === "item-tingxue") {
+      body.style.padding = "18px 20px 60px";
+      body.innerHTML = buildItemDetailHtml("item-tingxue");
+      bindAssetActionHandlers(body);
+    }
+  }
+
+  /* Left Directory */
+  function renderLeftDir() {
+    const wrap = document.getElementById("dirScroll");
+    const q = state.searchQuery.trim();
+    document.getElementById("searchClear").style.display = q ? "block" : "none";
+
+    if (q) {
+      const hits = state.bookCorpus.filter((c) => c.text.includes(q) || c.title.includes(q));
+      if (!hits.length) {
+        wrap.innerHTML = '<div style="padding:14px 8px;color:var(--text-muted);font-size:12px;">没有搜到“' + esc(q) + '”，试试搜 听雪 / 星钥 / 周玄机。</div>';
+        return;
+      }
+      wrap.innerHTML = hits.map((h) => {
+        const hi = esc(h.text).replace(new RegExp(esc(q), "g"), "<mark>" + esc(q) + "</mark>");
+        return '<div class="hit-card" data-hit-ch="' + h.ch + '">' +
+          '<div class="hit-title">' + esc(h.title) + '</div>' +
+          '<div class="hit-text">' + hi + '</div>' +
+        '</div>';
+      }).join("");
+      wrap.querySelectorAll("[data-hit-ch]").forEach((el) => {
+        el.addEventListener("click", () => openChapterFromSidebar(Number(el.dataset.hitCh)));
+      });
+      return;
+    }
+
+    const ch142Dot = state.finalized ? "dot-done" : "dot-wip";
+    const ch142Tag = state.finalized ? "已定稿" : "撰稿中";
+    const rowHtml = (ch, title, dotCls, tagText) =>
+      '<button class="chap-row ' + (state.activeChapterId === ch ? "active" : "") + '" data-dir-ch="' + ch + '" type="button">' +
+        '<span style="display:flex;align-items:center;gap:6px;"><span class="dot-status ' + dotCls + '"></span>' + esc(title) + '</span>' +
+        '<span>' + esc(tagText) + '</span>' +
+      '</button>';
+
+    const v1Collapsed = !!state.collapsedVols.vol1;
+    const v2Collapsed = !!state.collapsedVols.vol2;
+    wrap.innerHTML =
+      '<button class="vol-label" data-toggle-vol="vol1" type="button" style="width:100%;">' +
+        '<span>' + (v1Collapsed ? "▸" : "▾") + ' 第一卷 · 寒门起微</span><span>85 章</span>' +
+      '</button>' +
+      (v1Collapsed ? "" : rowHtml(68, "第 68 章 石碑残钥", "dot-done", "已定稿")) +
+      '<button class="vol-label" data-toggle-vol="vol2" type="button" style="width:100%;margin-top:8px;">' +
+        '<span>' + (v2Collapsed ? "▸" : "▾") + ' 第二卷 · 北境风雪</span><span>57 章</span>' +
+      '</button>' +
+      (v2Collapsed
+        ? ""
+        : rowHtml(110, "第 110 章 剑鸣北境", "dot-done", "已定稿") +
+          rowHtml(141, "第 141 章 雪夜叩门", "dot-done", "已定稿") +
+          rowHtml(142, "第 142 章 残剑听雪", ch142Dot, ch142Tag));
+
+    wrap.querySelectorAll("[data-toggle-vol]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.toggleVol;
+        state.collapsedVols[k] = !state.collapsedVols[k];
+        renderLeftDir();
+      });
+    });
+    wrap.querySelectorAll("[data-dir-ch]").forEach((btn) => {
+      btn.addEventListener("click", () => openChapterFromSidebar(Number(btn.dataset.dirCh)));
+    });
+  }
+
+  function openChapterFromSidebar(ch) {
+    syncEditorToState();
+    state.activeChapterId = ch;
+    if (ch === 142) {
+      openTab({ id: "ch-142", kind: "chapter", ch: 142, title: "第 142 章 · 残剑听雪", pinned: true });
+    } else {
+      const old = state.oldChapters[ch];
+      openTab({ id: "ch-" + ch, kind: "history-chapter", ch: ch, title: old.title });
+      toast("已打开历史章节，右侧设定已自动切到第 " + ch + " 章状态");
+    }
+  }
+
+  /* Right Context Panel (Automatically follows active chapter, NO slider) */
+  function renderRightPanel() {
+    const banner = document.getElementById("rightCtxBanner");
+    const tabBar = document.getElementById("rightTabBar");
+    const body = document.getElementById("rightBody");
+
+    if (state.activeChapterId !== 142) {
+      banner.innerHTML = '<span>当前参照：<strong>截至第 ' + state.activeChapterId + ' 章</strong>（自动跟随）</span><button class="btn small" id="btnBack142" type="button">回第 142 章</button>';
+      document.getElementById("btnBack142").addEventListener("click", () => openChapterFromSidebar(142));
+      tabBar.style.display = "none";
+      const list = state.characters.map((c) => {
+        const past = c.history.filter((h) => h.ch <= state.activeChapterId);
+        const latest = past[past.length - 1];
+        return '<div class="rcard">' +
+          '<div class="rcard-head"><span>' + esc(c.name) + '</span><span class="tag">' + esc(c.realm) + '</span></div>' +
+          '<div style="font-size:11.5px;color:var(--text-sub);line-height:1.5;">' + (latest ? "第 " + latest.ch + " 章：" + esc(latest.note) : "此时尚未正式登场") + '</div>' +
+        '</div>';
+      }).join("");
+      body.innerHTML = list;
+      return;
+    }
+
+    banner.innerHTML = '<span>当前参照：<strong>' + (state.finalized ? "第 142 章已定稿" : "截至第 141 章基线") + '</strong></span><span class="tag ok">自动跟随</span>';
+
+    if (state.rightTab === "finalize") {
+      tabBar.style.display = "none";
+      const hasImportantUnchecked = state.newSettings.some((x) => x.important && !x.checked);
+      body.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+          '<strong style="font-size:13px;">第 142 章 · 新设定核对</strong>' +
+          '<button class="btn small" id="btnExitFinalize" type="button">← 返回</button>' +
+        '</div>' +
+        '<div style="font-size:11.5px;color:var(--text-sub);">核对本章新增或变化的人物、物品与伏笔，定稿后自动同步关系图和履历。</div>' +
+        state.newSettings.map((item) =>
+          '<div class="rcard ' + (item.important ? "important" : "") + '">' +
+            '<div class="rcard-head"><span>' + esc(item.title) + '</span>' +
+              (item.important ? '<span class="tag danger">重要变动</span>' : '<span class="tag">' + esc(item.who) + '</span>') +
+            '</div>' +
+            '<div style="font-size:11.5px;line-height:1.55;margin-bottom:7px;">' +
+              '<div><span style="color:var(--text-muted);">原状态：</span>' + esc(item.before) + '</div>' +
+              '<div><span style="color:var(--ok);font-weight:600;">本章后：</span>' + esc(item.after) + '</div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<button class="btn small" data-locate-idx="' + item.paraIdx + '" type="button">在正文中查看</button>' +
+              '<label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer;">' +
+                '<input type="checkbox" data-setting-chk="' + item.id + '" ' + (item.checked ? "checked" : "") + (state.finalized ? " disabled" : "") + ' /> 确认采用' +
+              '</label>' +
+            '</div>' +
+          '</div>'
+        ).join("") +
+        '<button class="btn primary" id="btnConfirmFinalize" type="button" style="width:100%;padding:8px;" ' + (state.finalized || hasImportantUnchecked ? "disabled" : "") + '>' +
+          (state.finalized ? "第 142 章已完成定稿" : (hasImportantUnchecked ? "请先勾选重要变动" : "确认无误，完成定稿")) +
+        '</button>';
+
+      document.getElementById("btnExitFinalize").addEventListener("click", () => { state.rightTab = "cast"; renderRightPanel(); });
+      body.querySelectorAll("[data-locate-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.activeTabId !== "ch-142") openTab({ id: "ch-142", kind: "chapter", ch: 142, title: "第 142 章 · 残剑听雪", pinned: true });
+          const ed = getEditorEl();
+          const p = ed && ed.querySelectorAll("p")[Number(btn.dataset.locateIdx)];
+          if (p) {
+            p.scrollIntoView({ behavior: "smooth", block: "center" });
+            p.classList.remove("locate-flash");
+            void p.offsetWidth;
+            p.classList.add("locate-flash");
+          }
+        });
+      });
+      body.querySelectorAll("[data-setting-chk]").forEach((chk) => {
+        chk.addEventListener("change", () => {
+          const item = state.newSettings.find((x) => x.id === chk.dataset.settingChk);
+          if (item) item.checked = chk.checked;
+          renderRightPanel();
+        });
+      });
+      document.getElementById("btnConfirmFinalize").addEventListener("click", () => {
+        state.finalized = true;
+        state.graphEpoch = 142;
+        const shen = state.characters.find((c) => c.id === "shenyan");
+        if (shen && !shen.history.some((h) => h.ch === 142)) {
+          shen.history.push({ ch: 142, time: "星历 412 年 腊月廿三 子夜", note: "听雪剑现裂痕，得裴清霜赤阳散暂压寒毒" });
+        }
+        document.getElementById("titleDoneBadge").style.display = "inline-block";
+        document.getElementById("btnStartFinalize").textContent = "已定稿";
+        renderLeftDir();
+        renderRightPanel();
+        toast("第 142 章已定稿！人物履历与关系图谱已同步更新");
+      });
+      return;
+    }
+
+    tabBar.style.display = "flex";
+    tabBar.querySelectorAll(".rtab").forEach((b) => b.classList.toggle("active", b.dataset.tab === state.rightTab));
+
+    if (state.rightTab === "outline") {
+      const sumWords = state.outlineSegments.reduce((s, x) => s + x.words, 0);
+      const pct = Math.min(100, Math.round((sumWords / 4800) * 100));
+      let capColor = "var(--ok)", capText = sumWords + " 字（合适）";
+      if (sumWords > 4400) { capColor = "var(--danger)"; capText = sumWords + " 字（偏长，建议顺延下章）"; }
+      else if (sumWords < 3600) { capColor = "var(--warn)"; capText = sumWords + " 字（偏短）"; }
+
+      body.innerHTML =
+        '<div class="rcard">' +
+          '<div class="rcard-head"><span>写作起点</span></div>' +
+          '<div class="seg-row">' +
+            '<button class="seg-item ' + (state.originMode === "multi" ? "active" : "") + '" data-ori="multi" type="button">多章剧情拆解</button>' +
+            '<button class="seg-item ' + (state.originMode === "outline" ? "active" : "") + '" data-ori="outline" type="button">本章要点</button>' +
+            '<button class="seg-item ' + (state.originMode === "continue" ? "active" : "") + '" data-ori="continue" type="button">顺着上章写</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rcard">' +
+          '<div class="rcard-head"><span>篇幅估算（目标 4,000 字）</span><span style="color:' + capColor + ';">' + capText + '</span></div>' +
+          '<div class="cap-track"><div class="cap-fill" style="width:' + pct + '%;background:' + capColor + ';"></div></div>' +
+          '<label style="font-size:11.5px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin-top:4px;">' +
+            '<input type="checkbox" id="chkBlindView" ' + (state.blindView ? "checked" : "") + ' /> 预览 AI 防剧透视线' +
+          '</label>' +
+        '</div>' +
+        state.outlineSegments.map((seg, i) =>
+          '<div class="rcard">' +
+            '<div class="rcard-head"><span>' + esc(seg.title) + '</span>' +
+              '<div style="display:flex;gap:3px;">' +
+                '<button class="btn small" data-up="' + i + '" type="button" ' + (i === 0 ? "disabled" : "") + '>↑</button>' +
+                '<button class="btn small" data-dn="' + i + '" type="button" ' + (i === state.outlineSegments.length - 1 ? "disabled" : "") + '>↓</button>' +
+              '</div>' +
+            '</div>' +
+            '<div style="font-size:11.5px;color:var(--text-sub);line-height:1.5;">' + esc(state.blindView ? seg.safeGoal : seg.goal) + '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">' +
+              '<span style="font-size:11px;color:var(--text-muted);">约 ' + seg.words + ' 字</span>' +
+              '<div style="display:flex;gap:4px;"><button class="btn small" data-w="-200" data-idx="' + i + '" type="button">-200</button><button class="btn small" data-w="200" data-idx="' + i + '" type="button">+200</button></div>' +
+            '</div>' +
+          '</div>'
+        ).join("") +
+        '<div class="rcard">' +
+          '<div class="rcard-head"><span>章末断章悬念</span></div>' +
+          '<div class="seg-row">' +
+            ["信息突变", "外部打断", "二选一", "危机降临"].map((h) => '<button class="seg-item ' + (state.hookType === h ? "active" : "") + '" data-hk="' + h + '" type="button">' + h + '</button>').join("") +
+          '</div>' +
+        '</div>' +
+        '<button class="btn primary" id="btnGenerateChapter" type="button" style="width:100%;padding:8px;">开始生成本章（写入左侧纸面）</button>' +
+        '<button class="btn" id="btnSimulateInterrupt" type="button" style="width:100%;">演示：生成途中模拟断网与续写</button>';
+
+      body.querySelectorAll("[data-ori]").forEach((b) => b.addEventListener("click", () => { state.originMode = b.dataset.ori; renderRightPanel(); }));
+      body.querySelectorAll("[data-hk]").forEach((b) => b.addEventListener("click", () => {
+        state.hookType = b.dataset.hk;
+        const hp = document.getElementById("paperHookText");
+        if (hp) hp.textContent = "章末悬念：" + state.hookType;
+        renderRightPanel();
+      }));
+      document.getElementById("chkBlindView").addEventListener("change", (e) => { state.blindView = e.target.checked; renderRightPanel(); });
+      body.querySelectorAll("[data-w]").forEach((b) => b.addEventListener("click", () => {
+        const i = Number(b.dataset.idx);
+        state.outlineSegments[i].words = Math.max(400, state.outlineSegments[i].words + Number(b.dataset.w));
+        renderRightPanel();
+      }));
+      body.querySelectorAll("[data-up]").forEach((b) => b.addEventListener("click", () => {
+        const i = Number(b.dataset.up);
+        [state.outlineSegments[i - 1], state.outlineSegments[i]] = [state.outlineSegments[i], state.outlineSegments[i - 1]];
+        renderRightPanel();
+      }));
+      body.querySelectorAll("[data-dn]").forEach((b) => b.addEventListener("click", () => {
+        const i = Number(b.dataset.dn);
+        [state.outlineSegments[i + 1], state.outlineSegments[i]] = [state.outlineSegments[i], state.outlineSegments[i + 1]];
+        renderRightPanel();
+      }));
+      document.getElementById("btnGenerateChapter").addEventListener("click", () => startStreamingChapter(0, false));
+      document.getElementById("btnSimulateInterrupt").addEventListener("click", () => startStreamingChapter(0, true));
+      return;
+    }
+
+    // Cast / Context for Chapter 142
+    body.innerHTML =
+      '<div style="font-size:11.5px;color:var(--text-sub);">仅列出第 142 章出场或涉及的关键设定，点任意卡片可在中间打开完整档案或分屏对照：</div>' +
+      '<div class="rcard">' +
+        '<div class="rcard-head"><span>主角 · 沈砚</span><span class="tag ok">凝霜境三重</span></div>' +
+        '<div style="font-size:11.5px;color:var(--text-sub);margin-bottom:8px;">隐疾：寒毒潜伏；限制：动用高阶剑气必遭反噬。</div>' +
+        '<div style="display:flex;gap:6px;"><button class="btn small" data-open-c="shenyan" type="button">打开人物档案</button><button class="btn small" data-split-to="char-shenyan" type="button">放入分屏</button></div>' +
+      '</div>' +
+      '<div class="rcard">' +
+        '<div class="rcard-head"><span>配角 · 裴清霜</span><span class="tag">同门暗线</span></div>' +
+        '<div style="font-size:11.5px;color:var(--text-sub);margin-bottom:8px;">当前立场：奉命盯防但暗查旧案；携带「赤阳散」。</div>' +
+        '<button class="btn small" data-open-c="peiqingshuang" type="button">打开人物档案</button>' +
+      '</div>' +
+      '<div class="rcard">' +
+        '<div class="rcard-head"><span>关键器物 · 古剑·听雪</span><span class="tag">唯一灵器</span></div>' +
+        '<div style="font-size:11.5px;color:var(--text-sub);margin-bottom:8px;">当前持有人：沈砚；状态：封布贴身携带。</div>' +
+        '<div style="display:flex;gap:6px;"><button class="btn small" data-open-item="item-tingxue" type="button">查看流转史</button><button class="btn small" data-split-to="item-tingxue" type="button">放入分屏</button></div>' +
+      '</div>' +
+      '<div class="rcard">' +
+        '<div class="rcard-head"><span>战力标尺 · 凝霜境约束</span><span class="tag warn">防写崩</span></div>' +
+        '<div style="font-size:11.5px;color:var(--text-sub);margin-bottom:8px;">上限：十丈隔雪域，不可凭空踏虚御空飞行。</div>' +
+        '<button class="btn small" data-split-to="realm" type="button">在右侧分屏常驻境界表</button>' +
+      '</div>';
+
+    body.querySelectorAll("[data-open-c]").forEach((b) => b.addEventListener("click", () => openCharacterTab(b.dataset.openC)));
+    body.querySelectorAll("[data-open-item]").forEach((b) => b.addEventListener("click", () => {
+      openTab({ id: b.dataset.openItem, kind: "item", itemId: b.dataset.openItem, title: "古剑·听雪 流转史" });
+    }));
+    body.querySelectorAll("[data-split-to]").forEach((b) => b.addEventListener("click", () => {
+      state.splitOpen = true;
+      state.splitSource = b.dataset.splitTo;
+      renderSecondaryPane();
+    }));
+  }
+
+  /* SPACE 2: ASSETS LIBRARY (8 Categories) */
+  function renderAssetsSpace() {
+    const cats = [
+      { id: "characters", label: "① 人物档案", count: state.characters.length },
+      { id: "relations", label: "② 人物关系", count: state.graphEdges.length },
+      { id: "realms", label: "③ 境界与力量体系", count: state.realms.length },
+      { id: "skills", label: "④ 能力与功法", count: state.skills.length },
+      { id: "items", label: "⑤ 物品与法宝", count: state.items.length },
+      { id: "places", label: "⑥ 势力地点与地图", count: state.locations.length },
+      { id: "threads", label: "⑦ 卷纲与伏笔", count: state.threads.length },
+      { id: "chronicle", label: "⑧ 时间纪年与编年史", count: state.chronicles.length }
+    ];
+
+    const nav = document.getElementById("assetsNav");
+    nav.innerHTML = '<div style="padding:4px 8px 8px;font-size:11px;font-weight:600;color:var(--text-muted);">全书资产与设定库</div>' +
+      cats.map((c) =>
+        '<button class="asset-cat-btn ' + (state.activeAssetCat === c.id ? "active" : "") + '" data-acat="' + c.id + '" type="button">' +
+          '<span>' + c.label + '</span><span class="tag">' + c.count + '</span>' +
+        '</button>'
+      ).join("");
+    nav.querySelectorAll("[data-acat]").forEach((b) => b.addEventListener("click", () => { state.activeAssetCat = b.dataset.acat; renderAssetsSpace(); }));
+
+    const main = document.getElementById("assetsMain");
+    const cat = state.activeAssetCat;
+
+    if (cat === "characters") {
+      const list = state.characters.filter((c) => state.charFilter === "全部" || c.status.includes(state.charFilter));
+      const activeC = list.find((c) => c.id === state.selectedCharId) || list[0];
+      main.innerHTML = '<div class="wide-wrap">' +
+        '<div class="wide-head">' +
+          '<div><h2 class="wide-title">人物档案库</h2><div style="font-size:12px;color:var(--text-sub);">支持自定义扩展字段、本地立绘与按章成长履历，写作时自动对齐约束。</div></div>' +
+          '<div class="seg-row">' +
+            ["全部", "核心主角", "关键配角", "关键对手"].map((f) => '<button class="seg-item ' + (state.charFilter === f ? "active" : "") + '" data-cfilter="' + f + '" type="button">' + f + '</button>').join("") +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          list.map((c) => '<button class="btn ' + (activeC && c.id === activeC.id ? "primary" : "") + '" data-pick-char="' + c.id + '" type="button">' + esc(c.name) + ' · ' + esc(c.realm) + '</button>').join("") +
+        '</div>' +
+        (activeC ? buildCharDetailHtml(activeC.id) : '') +
+      '</div>';
+      main.querySelectorAll("[data-cfilter]").forEach((b) => b.addEventListener("click", () => { state.charFilter = b.dataset.cfilter; renderAssetsSpace(); }));
+      main.querySelectorAll("[data-pick-char]").forEach((b) => b.addEventListener("click", () => { state.selectedCharId = b.dataset.pickChar; renderAssetsSpace(); }));
+      bindAssetActionHandlers(main);
+      return;
+    }
+
+    if (cat === "relations") {
+      main.innerHTML = '<div class="wide-wrap">' +
+        '<div class="wide-head">' +
+          '<div><h2 class="wide-title">人物关系总表</h2><div style="font-size:12px;color:var(--text-sub);">与「关系图谱画布」同源同步，定稿新关系后自动更新。</div></div>' +
+          '<button class="btn primary" id="btnJumpGraphSpace" type="button">打开宽屏关系画布 →</button>' +
+        '</div>' +
+        '<table class="data-table">' +
+          '<thead><tr><th>发起方</th><th>指向方</th><th>关系说明</th><th>生效起始章</th></tr></thead>' +
+          '<tbody>' +
+            state.graphEdges.map((e) => {
+              const fn = state.graphNodes.find((n) => n.id === e.from)?.label || e.from;
+              const tn = state.graphNodes.find((n) => n.id === e.to)?.label || e.to;
+              return '<tr><td><strong>' + esc(fn) + '</strong></td><td><strong>' + esc(tn) + '</strong></td><td>' + esc(e.label142 || e.label) + '</td><td>第 ' + e.minCh + ' 章</td></tr>';
+            }).join("") +
+          '</tbody>' +
+        '</table>' +
+        '<div class="rcard"><div class="rcard-head"><span>快速新增一条人物关系</span></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<select id="relFrom" class="input-box">' + state.graphNodes.map((n) => '<option value="' + n.id + '">' + esc(n.label) + '</option>').join("") + '</select>' +
+            '<span style="align-self:center;">→</span>' +
+            '<select id="relTo" class="input-box">' + state.graphNodes.slice().reverse().map((n) => '<option value="' + n.id + '">' + esc(n.label) + '</option>').join("") + '</select>' +
+            '<input id="relLabel" class="input-box" style="flex:1;" type="text" placeholder="关系说明（如：暗中合作 / 生死宿敌）" />' +
+            '<button id="btnAddRel" class="btn primary" type="button">+ 添加并同步图谱</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+      document.getElementById("btnJumpGraphSpace").addEventListener("click", () => switchSpace("graph"));
+      document.getElementById("btnAddRel").addEventListener("click", () => {
+        const from = document.getElementById("relFrom").value;
+        const to = document.getElementById("relTo").value;
+        const label = document.getElementById("relLabel").value.trim();
+        if (from === to || !label) { toast("请选择两位不同人物并填写关系说明"); return; }
+        state.graphEdges.push({ from, to, label, minCh: 142, color: "#2c584b" });
+        renderAssetsSpace();
+        toast("新关系已保存，关系图谱画布同步生效");
+      });
+      return;
+    }
+
+    if (cat === "realms") {
+      main.innerHTML = buildRealmHtml();
+      bindAssetActionHandlers(main);
+      return;
+    }
+
+    if (cat === "skills") {
+      main.innerHTML = '<div class="wide-wrap">' +
+        '<div class="wide-head"><div><h2 class="wide-title">能力 · 功法与技能体系</h2><div style="font-size:12px;color:var(--text-sub);">重点记录施展代价、冷却与反噬限制，防止写打斗时无脑开挂。</div></div></div>' +
+        '<div class="grid-2">' +
+          state.skills.map((s) => {
+            const hl = state.highlightedSkill === s.name ? ' style="border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);"' : '';
+            return '<div class="rcard"' + hl + '>' +
+              '<div class="rcard-head"><span>' + esc(s.name) + '</span><span class="tag">' + esc(s.rank) + '</span></div>' +
+              '<div style="font-size:12px;line-height:1.65;color:var(--text-sub);">' +
+                '<div style="display:flex;align-items:center;gap:6px;"><strong>习得者：</strong><span>' + esc(s.user) + '</span>' +
+                  (s.userCharId ? '<button class="btn small" data-jump-char="' + s.userCharId + '" type="button">人物档案 →</button>' : '') +
+                '</div>' +
+                '<div><strong>功法效果：</strong>' + esc(s.effect) + '</div>' +
+                '<div style="color:var(--danger);margin-top:4px;"><strong>代价与限制：</strong>' + esc(s.cost) + '</div>' +
+              '</div>' +
+            '</div>';
+          }).join("") +
+        '</div>' +
+      '</div>';
+      bindAssetActionHandlers(main);
+      state.highlightedSkill = null;
+      return;
+    }
+
+    if (cat === "items") {
+      main.innerHTML = '<div class="wide-wrap">' +
+        '<div class="wide-head"><div><h2 class="wide-title">物品 · 法宝与唯一道具库</h2><div style="font-size:12px;color:var(--text-sub);">严格跟踪唯一物品当前持有人，防止“已送出或损毁又突然拿出来”。</div></div></div>' +
+        state.items.map((it) => buildItemDetailHtml(it.id)).join("") +
+      '</div>';
+      bindAssetActionHandlers(main);
+      return;
+    }
+
+    if (cat === "places") {
+      const loc = state.locations.find((l) => l.id === state.selectedLocId) || state.locations[0];
+      main.innerHTML = '<div class="wide-wrap">' +
+        '<div class="wide-head">' +
+          '<div><h2 class="wide-title">势力 · 地点与山河地图</h2><div style="font-size:12px;color:var(--text-sub);">点击地图上任意地标查看势力归属与出没章节，支持替换为本地手绘地图。</div></div>' +
+          '<button class="btn small" id="btnUploadMap" type="button">替换本地地图图片</button>' +
+        '</div>' +
+        '<div class="rcard" style="padding:12px;">' +
+          '<svg width="100%" height="290" viewBox="0 0 700 310" style="background:var(--bg-bar);border-radius:8px;border:1px solid var(--border);">' +
+            '<path d="M 50 95 Q 190 35 340 90 T 640 120" fill="none" stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="5 5"/>' +
+            '<path d="M 480 280 Q 540 200 660 220" fill="none" stroke="#3d6b82" stroke-width="2" opacity="0.5"/>' +
+            '<polygon points="110,120 155,48 205,120" fill="var(--accent)" opacity="0.14"/>' +
+            '<polygon points="340,185 400,98 465,185" fill="var(--accent)" opacity="0.16"/>' +
+            state.locations.map((l) => {
+              const sel = l.id === loc.id;
+              return '<g data-loc-pin="' + l.id + '" style="cursor:pointer;">' +
+                '<circle cx="' + l.x + '" cy="' + l.y + '" r="' + (sel ? 14 : 9) + '" fill="' + (sel ? "var(--accent)" : "var(--warn)") + '" opacity="0.22"/>' +
+                '<circle cx="' + l.x + '" cy="' + l.y + '" r="6" fill="' + (sel ? "var(--accent)" : "var(--warn)") + '"/>' +
+                '<text x="' + l.x + '" y="' + (l.y + 22) + '" text-anchor="middle" font-size="12" font-weight="' + (sel ? 700 : 500) + '" fill="var(--text-main)">' + esc(l.name) + '</text>' +
+              '</g>';
+            }).join("") +
+          '</svg>' +
+        '</div>' +
+        '<div class="rcard">' +
+          '<div class="rcard-head"><span>地标详情 · ' + esc(loc.name) + '</span><span class="tag ok">' + esc(loc.ch) + '</span></div>' +
+          '<div style="font-size:12.5px;color:var(--text-sub);line-height:1.65;">' +
+            '<strong>所属域界：</strong>' + esc(loc.region) + ' · <strong>控制势力：</strong>' + esc(loc.owner) + '<br />' +
+            esc(loc.desc) +
+          '</div>' +
+        '</div>' +
+      '</div>';
+      main.querySelectorAll("[data-loc-pin]").forEach((g) => g.addEventListener("click", () => { state.selectedLocId = g.dataset.locPin; renderAssetsSpace(); }));
+      document.getElementById("btnUploadMap").addEventListener("click", () => toast("正式客户端将打开本机文件选择器，把地图原图保存在作品素材文件夹中"));
+      return;
+    }
+
+    if (cat === "threads") {
+      const list = state.threads.filter((t) => state.threadFilter === "全部" || t.status === state.threadFilter);
+      main.innerHTML = '<div class="wide-wrap">' +
+        '<div class="wide-head">' +
+          '<div><h2 class="wide-title">卷纲与伏笔追踪池</h2><div style="font-size:12px;color:var(--text-sub);">规划后续大剧情时自动提醒尚未回收的早期伏笔。</div></div>' +
+          '<div class="seg-row">' +
+            ["全部", "推进中", "未填", "已回收"].map((f) => '<button class="seg-item ' + (state.threadFilter === f ? "active" : "") + '" data-tfilter="' + f + '" type="button">' + f + '</button>').join("") +
+          '</div>' +
+        '</div>' +
+        '<table class="data-table">' +
+          '<thead><tr><th>伏笔名称</th><th>埋设章节</th><th>最新进展</th><th>预计回收窗口</th><th>状态</th></tr></thead>' +
+          '<tbody>' +
+            list.map((t) => {
+              const cls = t.status === "已回收" ? "ok" : t.status === "未填" ? "warn" : "";
+              return '<tr><td><strong>' + esc(t.name) + '</strong></td><td>' + esc(t.start) + '</td><td>' + esc(t.latest) + '</td><td>' + esc(t.target) + '</td><td><span class="tag ' + cls + '">' + esc(t.status) + '</span></td></tr>';
+            }).join("") +
+          '</tbody>' +
+        '</table>' +
+      '</div>';
+      main.querySelectorAll("[data-tfilter]").forEach((b) => b.addEventListener("click", () => { state.threadFilter = b.dataset.tfilter; renderAssetsSpace(); }));
+      return;
+    }
+
+    // Category 8: Time Calendar & Chronicles
+    main.innerHTML = '<div class="wide-wrap">' +
+      '<div class="wide-head"><div><h2 class="wide-title">时间纪年与全书编年史</h2><div style="font-size:12px;color:var(--text-sub);">解决长篇连载中插叙/倒叙混淆时间线、人物年龄及季节错乱问题。</div></div></div>' +
+      '<div class="grid-2">' +
+        '<div class="rcard"><div class="rcard-head"><span>本书纪年历法</span></div><div style="font-size:12.5px;color:var(--text-sub);">' + esc(state.calendarSystem) + '</div></div>' +
+        '<div class="rcard"><div class="rcard-head"><span>当前主线故事时间</span><span class="tag ok">第 142 章</span></div><div style="font-size:12.5px;font-weight:600;">' + esc(state.currentStoryTime) + '</div></div>' +
+      '</div>' +
+      '<table class="data-table">' +
+        '<thead><tr><th style="width:175px;">故事时间点</th><th>历史大事件</th><th style="width:120px;">出处章节</th></tr></thead>' +
+        '<tbody>' +
+          state.chronicles.map((ev) => '<tr><td><strong>' + esc(ev.time) + '</strong></td><td>' + esc(ev.event) + '</td><td>' + esc(ev.ch) + '</td></tr>').join("") +
+        '</tbody>' +
+      '</table>' +
+      '<div class="rcard"><div class="rcard-head"><span>记录一条编年史大事记</span></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<input id="chrTime" class="input-box" style="width:165px;" type="text" placeholder="时间（如 星历 412 年除夕）" />' +
+          '<input id="chrEvent" class="input-box" style="flex:1;" type="text" placeholder="发生了什么大事..." />' +
+          '<input id="chrCh" class="input-box" style="width:100px;" type="text" placeholder="对应章节" />' +
+          '<button id="btnAddChr" class="btn primary" type="button">+ 记录事件</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+    document.getElementById("btnAddChr").addEventListener("click", () => {
+      const time = document.getElementById("chrTime").value.trim();
+      const event = document.getElementById("chrEvent").value.trim();
+      const ch = document.getElementById("chrCh").value.trim() || "待写章节";
+      if (!time || !event) { toast("请填写故事时间点和事件内容"); return; }
+      state.chronicles.push({ time, event, ch });
+      renderAssetsSpace();
+      toast("已记录进全书编年史");
+    });
+  }
+
+  function bindAssetActionHandlers(root) {
+    root.querySelectorAll("[data-add-cfield]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.addCfield;
+        const kEl = root.querySelector("#cfKey-" + id);
+        const vEl = root.querySelector("#cfVal-" + id);
+        const k = kEl && kEl.value.trim();
+        const v = vEl && vEl.value.trim();
+        if (!k || !v) { toast("请填写字段名和内容"); return; }
+        const c = state.characters.find((x) => x.id === id);
+        if (c) c.customFields.push({ k, v });
+        renderAllDynamicViews();
+        toast("已新增自定义字段「" + k + "」");
+      });
+    });
+    root.querySelectorAll("[data-del-cfield]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [cid, idxStr] = btn.dataset.delCfield.split(":");
+        const c = state.characters.find((x) => x.id === cid);
+        if (c) c.customFields.splice(Number(idxStr), 1);
+        renderAllDynamicViews();
+      });
+    });
+    root.querySelectorAll("[data-jump-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const it = state.items.find((x) => x.id === btn.dataset.jumpItem);
+        if (!it) return;
+        if (state.activeSpace === "write") {
+          openTab({ id: it.id, kind: "item", itemId: it.id, title: it.name + " 流转史" });
+        } else {
+          state.activeAssetCat = "items";
+          renderAssetsSpace();
+          toast("已定位至「" + it.name + "」流转详情");
+        }
+      });
+    });
+    root.querySelectorAll("[data-jump-skill]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activeAssetCat = "skills";
+        state.highlightedSkill = btn.dataset.jumpSkill;
+        switchSpace("assets");
+        toast("已定位至功法「" + btn.dataset.jumpSkill + "」");
+      });
+    });
+    root.querySelectorAll("[data-jump-char]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cid = btn.dataset.jumpChar;
+        if (state.activeSpace === "write") {
+          openCharacterTab(cid);
+        } else {
+          state.activeAssetCat = "characters";
+          state.selectedCharId = cid;
+          renderAssetsSpace();
+        }
+      });
+    });
+    root.querySelectorAll("[data-open-old-ch]").forEach((btn) => {
+      btn.addEventListener("click", () => openChapterFromSidebar(Number(btn.dataset.openOldCh)));
+    });
+    root.querySelectorAll("[data-upload-portrait]").forEach((btn) => {
+      btn.addEventListener("click", () => toast("正式版将把选中的本地角色立绘复制入作品素材文件夹并离线保存"));
+    });
+    root.querySelectorAll("[data-ai-portrait]").forEach((btn) => {
+      btn.addEventListener("click", () => toast("已为角色立绘预留 AI 生图接口，后续版本接入生图模型后可一键生成"));
+    });
+    const addRealmBtn = root.querySelector("#btnAddRealm");
+    if (addRealmBtn) {
+      addRealmBtn.addEventListener("click", () => {
+        state.realms.push({ level: "六阶 · 归墟境（自定义）", span: "3000 岁+", cap: "超脱天地界壁", cond: "需作者自定规则", rep: "暂未出现" });
+        renderAllDynamicViews();
+        toast("已追加自定义境界阶位");
+      });
+    }
+  }
+
+  /* SPACE 4: STYLE & SAMPLES */
+  function renderStyleSpace() {
+    const main = document.getElementById("styleSpaceMain");
+    main.innerHTML = '<div class="wide-wrap" style="max-width:840px;">' +
+      '<div class="wide-head">' +
+        '<div><h2 class="wide-title">文风与参考素材库</h2><div style="font-size:12px;color:var(--text-sub);">统一全书叙述语感、打磨场景技法并拦截高频 AI 套话。</div></div>' +
+        '<button class="btn primary" id="btnSpacePolish" type="button">对当前章执行全文润色</button>' +
+      '</div>' +
+      '<div class="grid-2">' +
+        '<div class="rcard"><div class="rcard-head"><span>本书叙述底色（已锁定）</span><span class="tag ok">生效中</span></div><div style="font-size:12.5px;color:var(--text-sub);line-height:1.65;">第三人称限制视角，重动作细节与环境冷清声响，减少全知视角心理长篇大论。</div></div>' +
+        '<div class="rcard"><div class="rcard-head"><span>场景写法参考</span></div><div style="font-size:12.5px;color:var(--text-sub);line-height:1.65;"><strong>潜入/对峙：</strong>先写光影与十丈内动静，再切短句对话。<br /><strong>交手：</strong>落笔招式代价在前，绝不无缘由硬撑。</div></div>' +
+      '</div>' +
+      '<div class="rcard">' +
+        '<div class="rcard-head"><span>禁用套话黑名单（增删会实时联动中间正文波浪提醒）</span></div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
+          state.bannedPhrases.map((w, idx) => '<span class="tag">' + esc(w) + ' <button type="button" data-del-ban="' + idx + '" style="color:var(--danger);font-weight:700;">×</button></span>').join("") +
+        '</div>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<input id="styleBanInput" class="input-box" style="flex:1;" type="text" placeholder="添加禁止出现的套话（例如：倒吸一口凉气）..." />' +
+          '<button id="btnStyleAddBan" class="btn primary" type="button">+ 添加禁用词</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rcard"><div class="rcard-head"><span>已导入的授权参考样章</span><span class="tag">仅存本机</span></div><div style="font-size:12px;color:var(--text-sub);">《北疆雪夜》节选（2,400 字） · 用于提取冷峻节奏特征与正文防雷同查重比对。</div></div>' +
+    '</div>';
+
+    main.querySelectorAll("[data-del-ban]").forEach((b) => b.addEventListener("click", () => {
+      state.bannedPhrases.splice(Number(b.dataset.delBan), 1);
+      renderStyleSpace();
+      if (state.activeTabId === "ch-142") renderPrimaryPane();
+    }));
+    document.getElementById("btnStyleAddBan").addEventListener("click", () => {
+      const val = document.getElementById("styleBanInput").value.trim();
+      if (val && !state.bannedPhrases.includes(val)) {
+        state.bannedPhrases.push(val);
+        state.ignoreCliche = false;
+        renderStyleSpace();
+        if (state.activeTabId === "ch-142") renderPrimaryPane();
+        toast("已加入禁用词库并同步标记正文");
+      }
+    });
+    document.getElementById("btnSpacePolish").addEventListener("click", () => {
+      state.chapterParagraphs = state.chapterParagraphs.map((p) => p.replace(/他不禁心中一凛，?/g, "他眼神一沉，"));
+      state.totalCostYuan += 0.14;
+      updateCostDisplay();
+      switchSpace("write");
+      toast("已完成全文润色，顺带消除了正文套话");
+    });
+  }
+
+  /* SPACE 5: LIBRARY & SETTINGS */
+  function renderSettingsSpace() {
+    const main = document.getElementById("settingsSpaceMain");
+    main.innerHTML = '<div class="wide-wrap" style="max-width:780px;">' +
+      '<div class="wide-head">' +
+        '<div><h2 class="wide-title">书库 · 模型接入与本地备份</h2><div style="font-size:12px;color:var(--text-sub);">所有书稿、图片与设定均留在本机文件夹内，仅自带密钥直连所选模型。</div></div>' +
+        '<button class="btn primary" id="btnSettingsImport" type="button">导入百万字旧书...</button>' +
+      '</div>' +
+      '<div class="grid-2">' +
+        '<div class="rcard"><div class="rcard-head"><span>核心执笔与大纲模型（质量优先）</span><span class="tag ok">已加密保存密钥</span></div><div style="font-size:12px;color:var(--text-sub);line-height:1.6;">当前配置：旗舰写作大模型（支持 OpenAI 兼容 / Anthropic / Gemini / 本地服务）。</div></div>' +
+        '<div class="rcard"><div class="rcard-head"><span>批量摘要与初筛模型</span><span class="tag">高速轻量</span></div><div style="font-size:12px;color:var(--text-sub);line-height:1.6;">用于旧书导入批量梗概及断章初检，压降长篇建档成本。</div></div>' +
+      '</div>' +
+      '<div class="rcard"><div class="rcard-head"><span>单书本地备份与迁移</span></div><div style="font-size:12px;color:var(--text-sub);display:flex;justify-content:space-between;align-items:center;"><span>整书目录（含正文、设定与本地图片素材）可随时打包备份或导出文本。</span><button class="btn small" id="btnBackupNow" type="button">立即创建快照备份</button></div></div>' +
+    '</div>';
+    document.getElementById("btnSettingsImport").addEventListener("click", () => document.getElementById("importModal").classList.add("open"));
+    document.getElementById("btnBackupNow").addEventListener("click", () => toast("已生成整书本地一致性快照备份"));
+  }
+
+  /* Continuous Editor Interactions + Free Selection Floating Rewrite */
+  const selToolbar = document.getElementById("selToolbar");
+  const rewriteCard = document.getElementById("rewriteCard");
+  const wavyPopover = document.getElementById("wavyPopover");
+  let savedRange = null;
+  let savedSelectedText = "";
+  let activeWavyEl = null;
+
+  function hideSelectionPopups() {
+    selToolbar.classList.remove("open");
+    rewriteCard.classList.remove("open");
+    wavyPopover.classList.remove("open");
+  }
+
+  function isSelInEditor() {
+    const ed = getEditorEl();
+    if (!ed) return null;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+    const range = sel.getRangeAt(0);
+    if (!ed.contains(range.commonAncestorContainer)) return null;
+    const txt = sel.toString().trim();
+    if (!txt) return null;
+    return { sel, range, txt };
+  }
+
+  function placeFloat(el, rect, below) {
+    const pad = 10;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    el.style.visibility = "hidden";
+    el.classList.add("open");
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const left = Math.min(Math.max(pad, rect.left + (rect.width - w) / 2), vw - w - pad);
+    let top = below ? rect.bottom + 8 : rect.top - h - 8;
+    if (!below && top < 46) top = rect.bottom + 8;
+    if (below && top + h > vh - 36) top = Math.max(46, rect.top - h - 8);
+    el.style.left = left + "px";
+    el.style.top = top + "px";
+    el.style.visibility = "visible";
+  }
+
+  function checkSelection() {
+    const info = isSelInEditor();
+    if (!info) {
+      if (!rewriteCard.classList.contains("open")) selToolbar.classList.remove("open");
+      return;
+    }
+    savedRange = info.range.cloneRange();
+    savedSelectedText = info.txt;
+    const rect = info.range.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
+    wavyPopover.classList.remove("open");
+    placeFloat(selToolbar, rect, false);
+  }
+
+  function bindEditorInteractions() {
+    const ed = getEditorEl();
+    if (!ed) return;
+    ed.addEventListener("mouseup", () => setTimeout(checkSelection, 10));
+    ed.addEventListener("keyup", (e) => {
+      if (e.shiftKey || e.key.startsWith("Arrow")) setTimeout(checkSelection, 10);
+    });
+    ed.addEventListener("input", () => {
+      syncEditorToState();
+      document.getElementById("saveStateText").textContent = "已自动保存";
+    });
+    ed.addEventListener("click", (e) => {
+      if (isSelInEditor()) return;
+      const target = e.target.closest("[data-wavy]");
+      if (!target) { wavyPopover.classList.remove("open"); return; }
+      activeWavyEl = target;
+      if (target.dataset.wavy === "cliche") {
+        document.getElementById("wavyTitle").textContent = "套话提醒";
+        document.getElementById("wavyDesc").textContent = "「" + target.textContent + "」命中禁用套话，建议改为具体微动作：";
+        document.getElementById("wavySuggestBox").textContent = "他眼神一沉，";
+      } else {
+        document.getElementById("wavyTitle").textContent = "句式雷同提醒";
+        document.getElementById("wavyDesc").textContent = "与本地样章句式接近，建议改为更精练的表述：";
+        document.getElementById("wavySuggestBox").textContent = "穿堂风卷着碎雪扑在残破砖缝上，发出细碎沙响。";
+      }
+      placeFloat(wavyPopover, target.getBoundingClientRect(), true);
+    });
+  }
+
+  function buildSuggestedText(orig, action, prompt) {
+    const clean = orig.trim();
+    if (action === "shrink") return clean.length > 24 ? clean.slice(0, Math.max(12, Math.floor(clean.length * 0.62))) + "。" : clean.replace("缓缓", "").replace("竟然", "");
+    if (action === "expand") return clean + " 寒气沿着青砖缝隙贴地漫开，檐角冰棱在微弱剑鸣里轻颤。";
+    if (action === "polish") return clean.replace(/他不禁心中一凛，?/g, "他眼神一沉，").replace(/发出细碎而令人不安的沙沙声响。?/g, "在青石缝间刮出细碎声响。").replace(/竟然/g, "赫然");
+    if (prompt.includes("冷") || prompt.includes("套话")) return clean.replace(/他不禁心中一凛，?/g, "他眼神微冷，").replace(/发出细碎而令人不安的沙沙声响。?/g, "冷雪擦过砖阶。") + " 呼吸在冷空气里转瞬凝散。";
+    return "（按要求「" + prompt + "」改写）" + clean.replace(/竟然|缓缓|似乎/g, "");
+  }
+
+  function openRewriteCard(action) {
+    if (!savedRange || !savedSelectedText) return;
+    const rect = savedRange.getBoundingClientRect();
+    selToolbar.classList.remove("open");
+    const promptArea = document.getElementById("rewritePromptArea");
+    const diffArea = document.getElementById("rewriteDiffArea");
+    const titleEl = document.getElementById("rewriteCardTitle");
+
+    if (action === "custom") {
+      titleEl.textContent = "AI 改写选中文字（" + savedSelectedText.length + " 字）";
+      promptArea.style.display = "flex";
+      diffArea.style.display = "none";
+      placeFloat(rewriteCard, rect, true);
+      document.getElementById("rewritePromptInput").focus();
+    } else {
+      titleEl.textContent = ({ polish: "AI 润色建议", expand: "AI 扩写建议", shrink: "AI 精简建议" })[action] || "修改建议";
+      promptArea.style.display = "none";
+      diffArea.style.display = "flex";
+      document.getElementById("diffOldPreview").textContent = savedSelectedText;
+      document.getElementById("diffNewPreview").textContent = buildSuggestedText(savedSelectedText, action, "");
+      placeFloat(rewriteCard, rect, true);
+    }
+  }
+
+  selToolbar.querySelectorAll("[data-action]").forEach((btn) => {
+    btn.addEventListener("mousedown", (e) => { e.preventDefault(); openRewriteCard(btn.dataset.action); });
+  });
+  rewriteCard.querySelectorAll("[data-chip]").forEach((chip) => {
+    chip.addEventListener("click", () => { document.getElementById("rewritePromptInput").value = chip.dataset.chip; });
+  });
+  document.getElementById("btnRunRewrite").addEventListener("click", () => {
+    const prompt = document.getElementById("rewritePromptInput").value.trim() || "优化节奏";
+    document.getElementById("rewritePromptArea").style.display = "none";
+    document.getElementById("rewriteDiffArea").style.display = "flex";
+    document.getElementById("diffOldPreview").textContent = savedSelectedText;
+    document.getElementById("diffNewPreview").textContent = buildSuggestedText(savedSelectedText, "custom", prompt);
+  });
+  document.getElementById("btnRetryRewrite").addEventListener("click", () => {
+    document.getElementById("rewritePromptArea").style.display = "flex";
+    document.getElementById("rewriteDiffArea").style.display = "none";
+  });
+  document.getElementById("btnApplyRewrite").addEventListener("click", () => {
+    if (!savedRange) return;
+    const newTxt = document.getElementById("diffNewPreview").textContent;
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(savedRange);
+    savedRange.deleteContents();
+    const tn = document.createTextNode(newTxt);
+    savedRange.insertNode(tn);
+    savedRange.setStartAfter(tn);
+    savedRange.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(savedRange);
+    syncEditorToState();
+    state.totalCostYuan += 0.05;
+    updateCostDisplay();
+    rewriteCard.classList.remove("open");
+    toast("已将选中文字替换为新版本（+¥0.05）");
+  });
+  document.getElementById("btnCloseRewrite").addEventListener("click", () => rewriteCard.classList.remove("open"));
+
+  document.getElementById("btnAcceptWavy").addEventListener("click", () => {
+    if (!activeWavyEl) return;
+    activeWavyEl.replaceWith(document.createTextNode(document.getElementById("wavySuggestBox").textContent));
+    activeWavyEl = null;
+    wavyPopover.classList.remove("open");
+    syncEditorToState();
+    toast("已替换为更自然的表达");
+  });
+  document.getElementById("btnIgnoreWavy").addEventListener("click", () => {
+    if (activeWavyEl) {
+      if (activeWavyEl.dataset.wavy === "cliche") state.ignoreCliche = true;
+      else state.ignoreSimilar = true;
+      renderPrimaryPane();
+    }
+    wavyPopover.classList.remove("open");
+  });
+  document.getElementById("btnCloseWavy").addEventListener("click", () => wavyPopover.classList.remove("open"));
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      const info = isSelInEditor();
+      if (info) { e.preventDefault(); savedRange = info.range.cloneRange(); savedSelectedText = info.txt; openRewriteCard("custom"); }
+    } else if (e.key === "Escape") {
+      hideSelectionPopups();
+    }
+  });
+
+  /* Streaming Chapter Generation */
+  function startStreamingChapter(startIdx, simulateDrop) {
+    clearInterval(state.genTimer);
+    hideSelectionPopups();
+    if (state.activeTabId !== "ch-142") openChapterFromSidebar(142);
+    const ed = getEditorEl();
+    if (!ed) return;
+    if (startIdx === 0) { ed.innerHTML = ""; updateWordCount(); }
+
+    const wrap = document.getElementById("genProgressInline");
+    const label = document.getElementById("genProgressLabel");
+    const resumeBtn = document.getElementById("btnResumeGen");
+    wrap.style.display = "inline-flex";
+    resumeBtn.style.display = "none";
+
+    let idx = startIdx;
+    state.genTimer = setInterval(() => {
+      if (simulateDrop && idx === 3) {
+        clearInterval(state.genTimer);
+        state.genPausedAt = idx;
+        wrap.style.display = "none";
+        resumeBtn.style.display = "inline-flex";
+        document.getElementById("saveStateText").textContent = "网络波动已暂停（已写段落已安全保存）";
+        toast("模拟断网暂停：点击左下角「从断点继续写」即可接着往下写");
+        return;
+      }
+      if (idx >= state.chapterParagraphs.length) {
+        clearInterval(state.genTimer);
+        wrap.style.display = "none";
+        document.getElementById("saveStateText").textContent = "已自动保存";
+        toast("整章 4 段已生成完毕");
+        return;
+      }
+      label.textContent = "正在撰写第 " + Math.min(4, Math.floor(idx / 2) + 1) + "/4 段...";
+      const p = document.createElement("p");
+      p.innerHTML = decorateProse(state.chapterParagraphs[idx]);
+      ed.appendChild(p);
+      p.scrollIntoView({ behavior: "smooth", block: "end" });
+      updateWordCount();
+      idx += 1;
+      state.genPausedAt = idx;
+    }, 360);
+  }
+
+  document.getElementById("btnPauseGen").addEventListener("click", () => {
+    clearInterval(state.genTimer);
+    document.getElementById("genProgressInline").style.display = "none";
+    document.getElementById("btnResumeGen").style.display = "inline-flex";
+    document.getElementById("saveStateText").textContent = "已暂停";
+  });
+  document.getElementById("btnStopGen").addEventListener("click", () => {
+    clearInterval(state.genTimer);
+    state.genPausedAt = null;
+    document.getElementById("genProgressInline").style.display = "none";
+    document.getElementById("btnResumeGen").style.display = "none";
+    document.getElementById("saveStateText").textContent = "已自动保存";
+  });
+  document.getElementById("btnResumeGen").addEventListener("click", () => startStreamingChapter(state.genPausedAt || 3, false));
+
+  /* Space Switch & Global Controls */
+  function switchSpace(sp) {
+    state.activeSpace = sp;
+    hideSelectionPopups();
+    document.querySelectorAll(".rail-btn").forEach((b) => b.classList.toggle("active", b.dataset.space === sp));
+    document.querySelectorAll(".space-container").forEach((s) => s.classList.toggle("active", s.id === "space-" + sp));
+
+    const titles = {
+      write: "写作台 · " + (state.activeChapterId === 142 ? "第 142 章《残剑听雪》" : "第 " + state.activeChapterId + " 章（历史回看）"),
+      assets: "设定与资源库 · 8 大全书资产",
+      graph: "关系图谱画布 · 全书脉络",
+      style: "文风与参考素材库",
+      settings: "书库 · 模型与本地备份"
+    };
+    document.getElementById("titleContextText").textContent = titles[sp] || "Wren";
+
+    if (sp === "assets") renderAssetsSpace();
+    if (sp === "graph") {
+      const root = document.getElementById("graphSpaceRoot");
+      root.innerHTML = buildGraphHtml("full");
+      bindGraphEvents(root);
+    }
+    if (sp === "style") renderStyleSpace();
+    if (sp === "settings") renderSettingsSpace();
+  }
+
+  function renderWorkbench() {
+    renderLeftDir();
+    renderTabsBar();
+    renderPrimaryPane();
+    renderSecondaryPane();
+    renderRightPanel();
+    if (state.activeSpace === "write") {
+      document.getElementById("titleContextText").textContent =
+        "写作台 · " + (state.activeChapterId === 142 ? "第 142 章《残剑听雪》" : "第 " + state.activeChapterId + " 章（历史回看）");
+    }
+  }
+
+  function renderAllDynamicViews() {
+    if (state.activeSpace === "write") {
+      renderPrimaryPane();
+      renderSecondaryPane();
+    } else if (state.activeSpace === "assets") {
+      renderAssetsSpace();
+    } else if (state.activeSpace === "graph") {
+      const root = document.getElementById("graphSpaceRoot");
+      root.innerHTML = buildGraphHtml("full");
+      bindGraphEvents(root);
+    }
+  }
+
+  /* Activity Rail Tooltip & Clicks */
+  const tipEl = document.getElementById("railTooltip");
+  document.querySelectorAll(".rail-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchSpace(btn.dataset.space));
+    btn.addEventListener("mouseenter", () => {
+      const r = btn.getBoundingClientRect();
+      tipEl.textContent = btn.dataset.tip;
+      tipEl.style.top = (r.top + 6) + "px";
+      tipEl.style.display = "block";
+    });
+    btn.addEventListener("mouseleave", () => { tipEl.style.display = "none"; });
+  });
+
+  document.getElementById("btnToggleLeft").addEventListener("click", () => {
+    state.leftOpen = !state.leftOpen;
+    document.getElementById("sidebarLeft").classList.toggle("collapsed", !state.leftOpen);
+    document.getElementById("btnToggleLeft").classList.toggle("active", state.leftOpen);
+  });
+  document.getElementById("btnToggleRight").addEventListener("click", () => {
+    state.rightOpen = !state.rightOpen;
+    document.getElementById("sidebarRight").classList.toggle("collapsed", !state.rightOpen);
+    document.getElementById("btnToggleRight").classList.toggle("active", state.rightOpen);
+  });
+  document.getElementById("btnToggleSplit").addEventListener("click", () => {
+    if (state.activeSpace !== "write") switchSpace("write");
+    state.splitOpen = !state.splitOpen;
+    renderSecondaryPane();
+  });
+  document.getElementById("btnCloseSplit").addEventListener("click", () => {
+    state.splitOpen = false;
+    renderSecondaryPane();
+  });
+  document.getElementById("splitSelect").addEventListener("change", (e) => {
+    state.splitSource = e.target.value;
+    renderSecondaryPane();
+  });
+  document.getElementById("btnTheme").addEventListener("click", () => {
+    state.theme = state.theme === "light" ? "dark" : "light";
+    document.getElementById("appRoot").setAttribute("data-theme", state.theme);
+    toast(state.theme === "light" ? "已切换至「温润纸墨」" : "已切换至「深夜墨韵」");
+  });
+
+  /* Popovers */
+  function openPopover(popId, anchor, alignRight) {
+    const pop = document.getElementById(popId);
+    const was = pop.classList.contains("open");
+    document.querySelectorAll(".popover-card").forEach((x) => x.classList.remove("open"));
+    if (was) return;
+    const r = anchor.getBoundingClientRect();
+    pop.classList.add("open");
+    pop.style.left = (alignRight ? Math.max(8, r.right - pop.offsetWidth) : r.left) + "px";
+    pop.style.top = (r.top > window.innerHeight / 2 ? r.top - pop.offsetHeight - 6 : r.bottom + 6) + "px";
+  }
+
+  document.getElementById("btnBookMenu").addEventListener("click", (e) => { e.stopPropagation(); openPopover("bookMenuPopover", e.currentTarget, false); });
+  document.getElementById("btnHistory").addEventListener("click", (e) => { e.stopPropagation(); openPopover("historyPopover", e.currentTarget, true); });
+  document.getElementById("btnCostDetail").addEventListener("click", (e) => { e.stopPropagation(); openPopover("costPopover", e.currentTarget, true); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".popover-card")) document.querySelectorAll(".popover-card").forEach((x) => x.classList.remove("open")); });
+
+  document.getElementById("historyPopover").querySelectorAll("[data-hist]").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.getElementById("historyPopover").classList.remove("open");
+      openChapterFromSidebar(Number(b.dataset.hist));
+    });
+  });
+
+  document.getElementById("menuCurrentBook").addEventListener("click", () => document.getElementById("bookMenuPopover").classList.remove("open"));
+  document.getElementById("menuNewBook").addEventListener("click", () => { document.getElementById("bookMenuPopover").classList.remove("open"); toast("新建小说向导将在下一阶段接入"); });
+  document.getElementById("menuExportBook").addEventListener("click", () => { document.getElementById("bookMenuPopover").classList.remove("open"); toast("已准备好导出整书正文与设定集"); });
+  document.getElementById("menuOpenImport").addEventListener("click", () => { document.getElementById("bookMenuPopover").classList.remove("open"); document.getElementById("importModal").classList.add("open"); });
+
+  /* Search & Left Footer */
+  document.getElementById("searchInput").addEventListener("input", (e) => { state.searchQuery = e.target.value; renderLeftDir(); });
+  document.getElementById("searchClear").addEventListener("click", () => { state.searchQuery = ""; document.getElementById("searchInput").value = ""; renderLeftDir(); });
+  document.getElementById("btnToggleMemo").addEventListener("click", () => {
+    const b = document.getElementById("memoBody");
+    const open = b.style.display === "none";
+    b.style.display = open ? "block" : "none";
+    document.getElementById("memoArrow").textContent = open ? "▾" : "▸";
+  });
+  document.getElementById("btnPlanNext").addEventListener("click", () => toast(state.finalized ? "已新建第 143 章大纲草稿" : "建议先定稿第 142 章，再顺延规划第 143 章"));
+
+  document.getElementById("rightTabBar").querySelectorAll(".rtab").forEach((b) => b.addEventListener("click", () => { state.rightTab = b.dataset.tab; renderRightPanel(); }));
+  document.getElementById("btnStartFinalize").addEventListener("click", () => {
+    if (state.activeSpace !== "write") switchSpace("write");
+    if (state.activeChapterId !== 142) openChapterFromSidebar(142);
+    state.rightTab = "finalize";
+    state.rightOpen = true;
+    document.getElementById("sidebarRight").classList.remove("collapsed");
+    document.getElementById("btnToggleRight").classList.add("active");
+    renderRightPanel();
+  });
+
+  /* Import Modal */
+  const modal = document.getElementById("importModal");
+  document.getElementById("btnCloseImport").addEventListener("click", () => modal.classList.remove("open"));
+  document.getElementById("btnCancelImport").addEventListener("click", () => modal.classList.remove("open"));
+  document.getElementById("optFast").addEventListener("click", () => { state.importChoice = "fast"; document.getElementById("optFast").classList.add("selected"); document.getElementById("optFull").classList.remove("selected"); });
+  document.getElementById("optFull").addEventListener("click", () => { state.importChoice = "full"; document.getElementById("optFull").classList.add("selected"); document.getElementById("optFast").classList.remove("selected"); });
+  document.getElementById("capPriceSlider").addEventListener("input", (e) => { state.importCapYuan = Number(e.target.value); document.getElementById("capPriceLabel").textContent = "¥" + state.importCapYuan.toFixed(2); });
+  document.getElementById("btnConfirmImport").addEventListener("click", () => {
+    modal.classList.remove("open");
+    toast("已开启「" + (state.importChoice === "fast" ? "快速接续 (预估 ¥3.0)" : "全书深度梳理 (预估 ¥27.7)") + "」，费用上限 ¥" + state.importCapYuan.toFixed(2));
+  });
+
+  /* Boot */
+  renderWorkbench();
+  updateCostDisplay();
+})();
+</script>
+</body>
+</html>
