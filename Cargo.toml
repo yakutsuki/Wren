@@ -16,7 +16,7 @@ edition = "2024"
 rust-version = "1.85"
 license = "Apache-2.0"
 authors = ["Wren Contributors"]
-# Add the repository URL when the public GitHub repository is confirmed.
+repository = "https://github.com/yakutsuki/Wren"
 
 [workspace.dependencies]
 wren-domain = { path = "crates/wren-domain", version = "0.1.0" }
