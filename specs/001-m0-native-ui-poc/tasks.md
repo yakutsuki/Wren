@@ -1,6 +1,6 @@
 # 实施任务 · M0 原生 UI 原型与系统基准
 
-- 依据 [已确认规格](spec.md)、[实施方案](plan.md)、[v1 基线 §7.1](../000-v1-baseline/spec.md)及 [v3.1 桌面原型](../../docs/prototypes/wren-desktop-v3.html)。2026-12-16 的确认覆盖规格与进入 plan/tasks。此次修订涉及[宪章](../../.specify/memory/constitution.md)与 [ADR 0001](../../docs/adr/0001-cpu-dirty-rect-native-ui.md)，合入 `main` 按[贡献指南](../../CONTRIBUTING.md)走团队互审 PR。
+- 依据 [已确认规格](spec.md)、[实施方案](plan.md)、[v1 基线 §7.1](../000-v1-baseline/spec.md)及 v3.1 桌面原型（历史提交 `04c4fda`）。2026-12-16 的确认覆盖规格与进入 plan/tasks。此次修订涉及[宪章](../../.specify/memory/constitution.md)与 [ADR 0001](../../docs/adr/0001-cpu-dirty-rect-native-ui.md)，合入 `main` 按[贡献指南](../../CONTRIBUTING.md)走团队互审 PR。
 
 T001–T012 聚焦编辑器与原生渲染底座、百万字导入与 FTS5、平台基准和 SSE 取消。11 个桌面原语是产品边界，完整五空间、分屏和资产互跳由后续里程碑拆解。团队放行后按任务实施。
 

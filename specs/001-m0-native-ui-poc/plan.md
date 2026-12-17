@@ -1,7 +1,7 @@
 # 实施方案 · M0 原生 UI 原型与系统基准
 
 - 规格及评审记录 · [M0 规格](spec.md)于 2026-12-16 确认。[v1 基线 §7.1](../000-v1-baseline/spec.md)规定验证范围，方案评审和实现放行由团队记录。
-- 本次交付范围 · 归档 [v3.1 专业桌面 IDE 原型](../../docs/prototypes/wren-desktop-v3.html)，同步规格、方案与任务。合入 `main` 时，本分支对 [.specify/memory/constitution.md](../../.specify/memory/constitution.md) 和 [ADR 0001](../../docs/adr/0001-cpu-dirty-rect-native-ui.md) 的修订须按 [CONTRIBUTING.md](../../CONTRIBUTING.md) 走团队互审 PR。实现阶段按[任务清单](tasks.md)推进。
+- 本次交付范围 · 归档 v3.1 专业桌面 IDE 原型（历史提交 `04c4fda`），同步规格、方案与任务。合入 `main` 时，本分支对 [.specify/memory/constitution.md](../../.specify/memory/constitution.md) 和 [ADR 0001](../../docs/adr/0001-cpu-dirty-rect-native-ui.md) 的修订须按 [CONTRIBUTING.md](../../CONTRIBUTING.md) 走团队互审 PR。实现阶段按[任务清单](tasks.md)推进。
 
 ## 宪章合规
 

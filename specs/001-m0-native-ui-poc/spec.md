@@ -2,7 +2,7 @@
 
 **状态** · Approved — 2026-12-16 规格已确认，进入 plan/tasks 阶段
 
-依据 [v1 基线](../000-v1-baseline/spec.md) §7.1、[项目宪章](../../.specify/memory/constitution.md)与 [v3.1 专业桌面 IDE 原型](../../docs/prototypes/wren-desktop-v3.html)。
+依据 [v1 基线](../000-v1-baseline/spec.md) §7.1、[项目宪章](../../.specify/memory/constitution.md)与 v3.1 专业桌面 IDE 原型（历史提交 `04c4fda`）。
 
 ## 目标与范围
 

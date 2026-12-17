@@ -363,4 +363,4 @@ Wren 面向长期连载的小说作者。作者掌握故事走向和定稿权，
 
 - [v1 产品基线](../000-v1-baseline/spec.md)与 [M0 技术验证](../001-m0-native-ui-poc/spec.md)
 - [项目宪章](../../.specify/memory/constitution.md)、[ADR 0002](../../docs/adr/0002-sqlite-atomic-canon-commits.md)、[ADR 0003](../../docs/adr/0003-single-chapter-serial-and-information-blinding.md)
-- [现有交互原型](../../docs/prototypes/wren-desktop-v3.html)及[规格审批流程](../../CONTRIBUTING.md)
+- [现有交互原型](../../docs/prototypes/wren-desktop-v4.2.html)及[规格审批流程](../../CONTRIBUTING.md)
