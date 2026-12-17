@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2324594b'/%3E%3Cpath d='M6 10l5 13 5-12 5 12 5-13' fill='none' stroke='%23fbfaf5' stroke-width='2'/%3E%3C/svg%3E" />
+<title>Wren · 长篇小说协同创作工作台</title>
+<style>
+  :root {
+    --bg-win: #f6f4ee;
+    --bg-rail: #e9efe9;
+    --bg-bar: #eff2ec;
+    --bg-paper: #fcfbf7;
+    --bg-card: #ffffff;
+    --bg-muted: #e8ebe4;
+    --bg-hover: rgba(36, 89, 75, 0.075);
+    --text-main: #1f2c27;
+    --text-sub: #475750;
+    --text-muted: #687670;
+    --border: #dce1d8;
+    --border-strong: #b8c4bb;
+    --accent: #24594b;
+    --accent-soft: rgba(36, 89, 75, 0.11);
+    --accent-fg: #ffffff;
+    --warn: #9a5710;
+    --warn-soft: rgba(180, 105, 24, 0.12);
+    --danger: #b53f34;
+    --danger-soft: rgba(181, 63, 52, 0.11);
+    --ok: #276945;
+    --ok-soft: rgba(39, 105, 69, 0.12);
+    --info: #2a5b84;
+    --info-soft: rgba(42, 91, 132, 0.12);
+    --del-bg: rgba(181, 63, 52, 0.13);
+    --del-fg: #8c2a21;
+    --add-bg: rgba(39, 105, 69, 0.13);
+    --add-fg: #1b4f33;
+    --shadow-sm: 0 1px 2px rgba(24, 30, 26, 0.05);
+    --shadow-md: 0 10px 28px rgba(24, 30, 26, 0.12);
+    --shadow-lg: 0 22px 56px rgba(20, 26, 22, 0.22);
+    --font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-prose: "Songti SC", "Source Han Serif SC", "Noto Serif SC", "STSong", Georgia, serif;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg-win: #161c1a;
+    --bg-rail: #1a221f;
+    --bg-bar: #1f2824;
+    --bg-paper: #212724;
+    --bg-card: #28302c;
+    --bg-muted: #323d37;
+    --bg-hover: rgba(126, 194, 168, 0.11);
+    --text-main: #e7e5df;
+    --text-sub: #c2ccc5;
+    --text-muted: #98a79f;
+    --border: #36413b;
+    --border-strong: #4f6057;
+    --accent: #8fd0b5;
+    --accent-soft: rgba(126, 194, 168, 0.16);
+    --accent-fg: #0e1412;
+    --warn: #e5a855;
+    --warn-soft: rgba(229, 168, 85, 0.16);
+    --danger: #f59586;
+    --danger-soft: rgba(245, 149, 134, 0.16);
+    --ok: #65be8c;
+    --ok-soft: rgba(101, 190, 140, 0.16);
+    --info: #78b1e2;
+    --info-soft: rgba(120, 177, 226, 0.16);
+    --del-bg: rgba(245, 149, 134, 0.18);
+    --del-fg: #f8b2a8;
+    --add-bg: rgba(101, 190, 140, 0.18);
+    --add-fg: #a1e3bd;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
+    --shadow-lg: 0 22px 56px rgba(0, 0, 0, 0.62);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg-win); color: var(--text-main);
+    font-family: var(--font-ui); font-size: 13px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+  }
+  button, input, textarea, select { font-family: inherit; font-size: inherit; color: inherit; }
+  button { border: none; background: transparent; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  :is(button, select, input, textarea, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+
+  /* Top Titlebar */
+  .titlebar {
+    height: 44px; flex-shrink: 0;
+    background: var(--bg-win); border-bottom: 1px solid var(--border);
+    display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+    align-items: center; padding: 0 12px; user-select: none; z-index: 40;
+  }
+  .tb-left, .tb-center, .tb-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .tb-center { justify-content: center; font-size: 12.5px; color: var(--text-sub); }
+  .tb-right { justify-content: flex-end; }
+  .traffic { display: flex; gap: 7px; margin-right: 6px; }
+  .tl { width: 11px; height: 11px; border-radius: 50%; border: 0.5px solid rgba(0,0,0,0.14); }
+  .tl.r { background: #ff5f57; } .tl.y { background: #febc2e; } .tl.g { background: #28c840; }
+  .brand-btn { font: 700 19px Georgia, serif; letter-spacing: -0.5px; color: var(--accent); padding: 2px 6px; border-radius: 6px; }
+  .brand-btn:hover { background: var(--bg-hover); }
+  .book-select-wrap { display: flex; align-items: center; gap: 5px; padding-left: 8px; border-left: 1px solid var(--border); }
+  .book-select {
+    background: transparent; border: 1px solid transparent; border-radius: 6px;
+    padding: 3px 6px; font-weight: 600; color: var(--text-main); cursor: pointer;
+  }
+  .book-select:hover { background: var(--bg-hover); border-color: var(--border); }
+  .book-select option { background: var(--bg-card); color: var(--text-main); }
+
+  .tb-pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 28px;
+    padding: 0 9px; border-radius: 6px; font-size: 12px; font-weight: 500;
+    color: var(--text-sub); white-space: nowrap; transition: background 0.14s ease, color 0.14s ease;
+  }
+  .tb-pill:hover { background: var(--bg-hover); color: var(--text-main); }
+  .tb-pill.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .tb-sep { width: 1px; height: 16px; background: var(--border); margin: 0 2px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 7px; border-radius: 5px; font-size: 11.5px; font-weight: 600;
+    background: var(--bg-muted); color: var(--text-sub); white-space: nowrap; flex-shrink: 0;
+  }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.danger { background: var(--danger-soft); color: var(--danger); }
+  .badge.info { background: var(--info-soft); color: var(--info); }
+
+  .icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Main IDE Body */
+  .ide-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+
+  /* 5-Space Activity Rail */
+  .rail {
+    width: 58px; flex-shrink: 0; background: var(--bg-rail);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 10px 0; gap: 6px; z-index: 30;
+  }
+  .rail-btn {
+    width: 46px; height: 48px; border-radius: 9px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    color: var(--text-sub); font-size: 11px; font-weight: 500; position: relative;
+    transition: all 0.14s ease;
+  }
+  .rail-btn svg { width: 19px; height: 19px; stroke-width: 1.65; }
+  .rail-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+  .rail-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .rail-btn.active::before {
+    content: ""; position: absolute; left: -6px; top: 9px; bottom: 9px;
+    width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+  }
+  .rail-dot { position: absolute; top: 6px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+  .rail-spacer { flex: 1; }
+
+  /* Workspace + Global Companion */
+  .main-stage { flex: 1; min-width: 0; min-height: 0; display: flex; overflow: hidden; position: relative; }
+  .view-area { flex: 1; min-width: 0; min-height: 0; display: flex; overflow: hidden; }
+  .view-pane { display: none; flex: 1; min-width: 0; min-height: 0; }
+  .view-pane.active { display: flex; }
+
+  /* Shared Controls */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 6px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 500;
+    border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main);
+    transition: all 0.14s ease; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--bg-hover); }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn.soft { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .btn.warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(180, 105, 24, 0.28); }
+  .btn.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(181, 63, 52, 0.28); }
+  .btn.ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(39, 105, 69, 0.28); }
+  .btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+  .btn.xs { padding: 2px 7px; font-size: 11.5px; border-radius: 5px; }
+
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; box-shadow: var(--shadow-sm);
+  }
+  .card-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .card-title { font-size: 13.5px; font-weight: 600; margin: 0; }
+  .muted { color: var(--text-muted); }
+  .sub { color: var(--text-sub); }
+  .input, .textarea, .select {
+    width: 100%; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--bg-paper); padding: 7px 10px; outline: none; font-size: 12.5px;
+  }
+  .input:focus, .textarea:focus, .select:focus { border-color: var(--accent); }
+  .textarea { resize: vertical; line-height: 1.65; }
+
+  .scroll-y { overflow-y: auto; min-height: 0; }
+  .scroll-y::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scroll-y::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+  /* ==================== 1. HOME ==================== */
+  .home-wrap { flex: 1; padding: 26px 34px 40px; max-width: 1120px; margin: 0 auto; width: 100%; }
+  .home-hero {
+    background: linear-gradient(135deg, var(--bg-paper) 0%, var(--bg-bar) 100%);
+    border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px;
+    box-shadow: var(--shadow-sm); margin-bottom: 22px;
+  }
+  .home-hero h1 { font-family: var(--font-prose); font-size: 21px; margin: 0 0 6px; font-weight: 600; }
+  .home-hero-row { display: flex; gap: 10px; margin-top: 14px; }
+  .home-hero-row .input { background: var(--bg-card); padding: 10px 14px; font-size: 13.5px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .chip {
+    padding: 4px 10px; border-radius: 99px; font-size: 12px;
+    background: var(--bg-card); border: 1px solid var(--border); color: var(--text-sub);
+    transition: all 0.14s ease;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  .home-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; align-items: start; }
+  .sec-hd { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; }
+  .sec-hd h2 { font-size: 14.5px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px; }
+  .book-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px;
+    padding: 15px 16px; margin-bottom: 12px; transition: border-color 0.14s ease;
+  }
+  .book-card:hover { border-color: var(--accent); }
+  .book-card.current { border-left: 3.5px solid var(--accent); }
+  .book-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text-muted); margin: 6px 0 10px; }
+  .idea-card {
+    background: var(--bg-paper); border: 1px solid var(--border); border-radius: 9px;
+    padding: 11px 12px; margin-bottom: 9px;
+  }
+  .idea-card p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.55; }
+
+  /* ==================== 2. PLANNING ==================== */
+  .sub-nav {
+    width: 192px; flex-shrink: 0; background: var(--bg-bar);
+    border-right: 1px solid var(--border); padding: 12px 10px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .sub-nav-title { font-size: 11.5px; font-weight: 600; color: var(--text-muted); padding: 4px 10px 6px; }
+  .sub-nav-btn {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-radius: 7px; font-size: 12.5px; color: var(--text-sub);
+    text-align: left; transition: all 0.14s ease;
+  }
+  .sub-nav-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+  .sub-nav-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  .plan-main { flex: 1; padding: 20px 26px 36px; min-width: 0; }
+  .plan-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; }
+  .plan-header h2 { font-family: var(--font-prose); font-size: 19px; margin: 0; }
+  .arc-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .arc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .trial-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .trial-prose {
+    font-family: var(--font-prose); font-size: 14.5px; line-height: 1.9;
+    background: var(--bg-paper); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; margin: 10px 0; white-space: pre-line;
+  }
+
+  /* ==================== 3. WRITING STUDIO ==================== */
+  .toc-pane {
+    width: 204px; flex-shrink: 0; background: var(--bg-bar);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  }
+  .toc-head { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
+  .vol-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 10px; font-size: 12px; font-weight: 600; color: var(--text-sub);
+    cursor: pointer; user-select: none;
+  }
+  .vol-hd:hover { background: var(--bg-hover); }
+  .ch-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 7px 10px 7px 18px; font-size: 12.5px; color: var(--text-sub);
+    cursor: pointer; border-left: 2.5px solid transparent; transition: all 0.12s ease;
+  }
+  .ch-item:hover { background: var(--bg-hover); color: var(--text-main); }
+  .ch-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; border-left-color: var(--accent); }
+  .ch-item.target-ch::after { content: "创作中"; font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; flex-shrink: 0; }
+
+  /* Reference Split Pane */
+  .ref-split {
+    width: 290px; flex-shrink: 0; background: var(--bg-paper);
+    border-right: 1px solid var(--border); display: none; flex-direction: column;
+  }
+  .ref-split.open { display: flex; }
+  .ref-head {
+    padding: 8px 10px; background: var(--bg-bar); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .ref-body { padding: 16px; font-family: var(--font-prose); font-size: 14px; line-height: 1.9; color: var(--text-sub); }
+
+  /* Center Paper */
+  .editor-col { flex: 1; min-width: 320px; display: flex; flex-direction: column; background: var(--bg-paper); position: relative; }
+  .readonly-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 16px; background: var(--warn-soft); border-bottom: 1px solid rgba(180, 105, 24, 0.25);
+    color: var(--warn); font-size: 12.5px; font-weight: 500;
+  }
+  .readonly-banner.show { display: flex; }
+  .editor-toolbar {
+    padding: 8px 18px; border-bottom: 1px solid var(--border); background: var(--bg-win);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .ver-tabs { display: inline-flex; background: var(--bg-muted); padding: 2px; border-radius: 7px; gap: 2px; }
+  .ver-tab { padding: 3px 10px; border-radius: 5px; font-size: 12px; color: var(--text-sub); font-weight: 500; }
+  .ver-tab.active { background: var(--bg-card); color: var(--text-main); font-weight: 600; box-shadow: var(--shadow-sm); }
+
+  .paper-scroll { flex: 1; padding: 26px 34px 80px; }
+  .paper-sheet { max-width: 680px; margin: 0 auto; }
+  .paper-ch-title {
+    font-family: var(--font-prose); font-size: 22px; font-weight: 600;
+    margin: 0 0 18px; letter-spacing: 0.6px; color: var(--text-main);
+    border-bottom: 1px solid var(--border); padding-bottom: 12px;
+  }
+  .prose-p {
+    font-family: var(--font-prose); font-size: 16px; line-height: 1.95;
+    margin: 0 0 16px; text-indent: 2em; color: var(--text-main);
+    border-radius: 5px; padding: 2px 4px; transition: background 0.2s ease;
+  }
+  .prose-p:focus { outline: none; background: rgba(36, 89, 75, 0.045); }
+  .prose-p.flash { background: var(--warn-soft); }
+
+  .wavy {
+    cursor: pointer; border-radius: 3px; padding: 0 2px;
+    text-decoration-line: underline; text-decoration-style: wavy; text-underline-offset: 4px;
+  }
+  .wavy.fact { text-decoration-color: var(--danger); background: var(--danger-soft); }
+  .wavy.plan { text-decoration-color: var(--warn); background: var(--warn-soft); }
+  .wavy.style { text-decoration-color: var(--info); background: var(--info-soft); }
+  .wavy.resolved { text-decoration: none; background: var(--ok-soft); }
+
+  /* Real Selection Float & Diff Popover */
+  .sel-float {
+    position: fixed; z-index: 60; display: none;
+    background: var(--bg-card); border: 1px solid var(--border-strong);
+    border-radius: 9px; padding: 5px; box-shadow: var(--shadow-md);
+    align-items: center; gap: 4px;
+  }
+  .sel-float.show { display: flex; }
+  .diff-popover {
+    position: fixed; z-index: 65; display: none; width: 430px; max-width: 90vw;
+    background: var(--bg-card); border: 1px solid var(--border-strong);
+    border-radius: 11px; padding: 14px; box-shadow: var(--shadow-lg);
+  }
+  .diff-popover.show { display: block; }
+  .diff-del { background: var(--del-bg); color: var(--del-fg); text-decoration: line-through; padding: 2px 4px; border-radius: 4px; }
+  .diff-add { background: var(--add-bg); color: var(--add-fg); padding: 2px 4px; border-radius: 4px; }
+
+  /* Writing Right Dock */
+  .write-dock {
+    width: 298px; flex-shrink: 0; background: var(--bg-win);
+    border-left: 1px solid var(--border); display: flex; flex-direction: column;
+  }
+  .dock-tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--bg-bar); padding: 6px 8px 0; gap: 4px; }
+  .dock-tab {
+    flex: 1; padding: 7px 6px; font-size: 12px; font-weight: 500; color: var(--text-sub);
+    border-bottom: 2px solid transparent; text-align: center;
+  }
+  .dock-tab.active { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
+  .dock-body { flex: 1; padding: 12px; }
+
+  .beat-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 11px; margin-bottom: 9px;
+  }
+  .review-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px;
+    padding: 11px 12px; margin-bottom: 10px; border-left: 3px solid var(--danger);
+    transition: box-shadow 0.15s ease;
+  }
+  .review-card.plan { border-left-color: var(--warn); }
+  .review-card.style { border-left-color: var(--info); }
+  .review-card.done { border-left-color: var(--ok); opacity: 0.78; }
+  .review-card.highlight { box-shadow: 0 0 0 2px var(--accent); }
+  .review-ops { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 9px; }
+
+  /* ==================== 4. WORLD ==================== */
+  .world-main { flex: 1; display: flex; min-width: 0; min-height: 0; }
+  .world-list {
+    width: 248px; flex-shrink: 0; border-right: 1px solid var(--border);
+    background: var(--bg-paper); display: flex; flex-direction: column;
+  }
+  .world-item {
+    padding: 11px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .world-item:hover { background: var(--bg-hover); }
+  .world-item.active { background: var(--accent-soft); }
+  .world-detail { flex: 1; padding: 20px 24px 36px; min-width: 0; }
+
+  .blind-tabs { display: inline-flex; background: var(--bg-muted); padding: 3px; border-radius: 8px; gap: 3px; margin: 12px 0; }
+  .blind-tab { padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--text-sub); }
+  .blind-tab.active { background: var(--bg-card); color: var(--accent); font-weight: 600; box-shadow: var(--shadow-sm); }
+  .blind-box {
+    background: var(--bg-paper); border: 1px solid var(--border); border-radius: 9px;
+    padding: 12px 14px; margin-bottom: 14px;
+  }
+  .blind-box.secret { border-style: dashed; border-color: var(--danger); background: var(--danger-soft); }
+
+  .canvas-box {
+    flex: 1; background: var(--bg-paper); border: 1px solid var(--border); border-radius: 12px;
+    position: relative; overflow: hidden; min-height: 400px; user-select: none;
+  }
+  .canvas-toolbar {
+    position: absolute; top: 12px; right: 12px; z-index: 10;
+    display: flex; gap: 6px; background: var(--bg-card); padding: 5px;
+    border-radius: 8px; border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+  }
+  .prop-row {
+    display: grid; grid-template-columns: 115px 1fr auto; gap: 8px; align-items: center;
+    padding: 7px 0; border-bottom: 1px solid var(--border);
+  }
+
+  /* ==================== 5. STYLE & SETTINGS ==================== */
+  .settings-wrap { flex: 1; padding: 22px 28px 40px; max-width: 960px; }
+  .pref-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg-paper); margin-bottom: 8px;
+  }
+
+  /* ==================== GLOBAL RIGHT COMPANION (SPACIOUS COMPOSER!) ==================== */
+  .companion {
+    width: 344px; flex-shrink: 0; background: var(--bg-win);
+    border-left: 1px solid var(--border); display: flex; flex-direction: column;
+  }
+  .companion.collapsed { display: none; }
+  .comp-head {
+    padding: 10px 12px; background: var(--bg-bar); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .comp-ctx {
+    padding: 7px 12px; background: var(--bg-paper); border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11.5px;
+  }
+  .comp-msgs { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 11px; }
+  .msg {
+    padding: 10px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.65;
+    border: 1px solid var(--border); background: var(--bg-card);
+  }
+  .msg.user { background: var(--accent-soft); border-color: transparent; align-self: flex-end; max-width: 88%; }
+  .msg.ai { align-self: stretch; }
+  .msg-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; font-size: 11.5px; }
+  .proposal-card {
+    margin-top: 9px; padding: 10px; border-radius: 8px;
+    background: var(--bg-paper); border: 1px solid var(--border-strong);
+  }
+  .prop-check { display: flex; align-items: flex-start; gap: 7px; padding: 5px 0; font-size: 12px; border-bottom: 1px dashed var(--border); }
+  .prop-check:last-of-type { border-bottom: none; }
+
+  .comp-foot {
+    padding: 10px 12px 12px; border-top: 1px solid var(--border); background: var(--bg-bar);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .composer-box {
+    background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 10px;
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 8px;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .composer-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .composer-ta {
+    width: 100%; min-height: 76px; max-height: 180px; border: none; outline: none;
+    background: transparent; resize: none; font-size: 13px; line-height: 1.6;
+  }
+  .composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+  /* ==================== 28px BOTTOM STATUS BAR ==================== */
+  .statusbar {
+    height: 28px; flex-shrink: 0; background: var(--bg-bar);
+    border-top: 1px solid var(--border); padding: 0 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.5px; color: var(--text-sub); user-select: none; z-index: 35;
+  }
+  .sb-group { display: flex; align-items: center; gap: 12px; }
+  .sb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
+
+  /* ==================== MODAL SHEET ==================== */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(16, 22, 19, 0.45);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+    backdrop-filter: blur(2px);
+  }
+  .modal-mask.open { display: flex; }
+  .modal-card {
+    width: 580px; max-width: 92vw; max-height: 86vh; display: flex; flex-direction: column;
+    background: var(--bg-card); border: 1px solid var(--border-strong);
+    border-radius: 14px; box-shadow: var(--shadow-lg); overflow: hidden;
+  }
+  .modal-hd {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-hd h3 { margin: 0; font-size: 15px; }
+  .modal-bd { padding: 18px; overflow-y: auto; }
+  .modal-ft {
+    padding: 12px 18px; border-top: 1px solid var(--border); background: var(--bg-bar);
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  }
+
+  .toast {
+    position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%) translateY(12px);
+    background: var(--text-main); color: var(--bg-card); padding: 8px 16px;
+    border-radius: 8px; font-size: 12.5px; font-weight: 500; box-shadow: var(--shadow-md);
+    opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .progress-bar { height: 7px; border-radius: 99px; background: var(--bg-muted); overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- TOP TITLEBAR -->
+  <header class="titlebar">
+    <div class="tb-left">
+      <div class="traffic"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span></div>
+      <button class="brand-btn" id="btnBrand" title="回到首页">Wren</button>
+      <div class="book-select-wrap">
+        <select class="book-select" id="bookSelect" aria-label="切换当前作品"></select>
+      </div>
+    </div>
+    <div class="tb-center" id="topCenter">
+      <span id="topStatusText">《长夜斩星录》 · 第 142 章 · 寒毒初现与旧剑微瑕</span>
+    </div>
+    <div class="tb-right">
+      <button class="tb-pill" id="btnSplitToggle" title="开启或关闭对照分屏">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="10" y1="4" x2="10" y2="20"/></svg>
+        对照分屏
+      </button>
+      <button class="tb-pill active" id="btnCompanionToggle" title="展开或收起主编伴随栏">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        主编
+      </button>
+      <span class="tb-sep"></span>
+      <button class="tb-pill" id="btnHistory" title="查看历史定稿版本">历史版本</button>
+      <button class="tb-pill" id="btnTheme" title="切换深浅色主题">◐</button>
+    </div>
+  </header>
+
+  <!-- IDE BODY -->
+  <div class="ide-body">
+    <!-- 5-SPACE ACTIVITY RAIL -->
+    <nav class="rail" aria-label="主工作区导航">
+      <button class="rail-btn" data-space="home">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+        <span>首页</span>
+      </button>
+      <button class="rail-btn" data-space="plan">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5M8 17h6"/></svg>
+        <span>规划</span>
+      </button>
+      <button class="rail-btn active" data-space="write">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>写作</span>
+        <span class="rail-dot" id="writeAlertDot" title="有待核对审稿项"></span>
+      </button>
+      <button class="rail-btn" data-space="world">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        <span>世界</span>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" data-space="settings">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="4"/></svg>
+        <span>文风</span>
+      </button>
+    </nav>
+
+    <!-- MAIN STAGE -->
+    <div class="main-stage">
+      <div class="view-area">
+
+        <!-- ==================== VIEW 1: HOME ==================== -->
+        <section class="view-pane scroll-y" id="view-home">
+          <div class="home-wrap">
+            <div class="home-hero">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <h1>带着一句灵感开始，或继续写完今天这一章</h1>
+                  <div class="muted">未建书前可直接与主编碰撞创意、收藏灵感；随时一键新建作品或导入老书接续。</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn" id="btnOpenImport">导入百万字老书</button>
+                  <button class="btn primary" id="btnOpenNewBook">+ 新建作品</button>
+                </div>
+              </div>
+              <div class="home-hero-row">
+                <input class="input" id="homeIdeaInput" placeholder="输入一句脑洞，例如：低阶收尸杂役能读取死者残留记忆，但每次读取都会折损自己一段过往…" />
+                <button class="btn primary" id="btnHomeAsk">和主编聊聊</button>
+              </div>
+              <div class="chip-row">
+                <button class="chip" data-home-prompt="我想写一本苟道修仙，主角靠替宗门收尸读取记忆破局">苟道修仙 · 收尸读记忆</button>
+                <button class="chip" data-home-prompt="帮我找 3 个高留存的悬疑仙侠开篇钩子">找 3 个高留存开篇钩子</button>
+                <button class="chip" data-home-prompt="我已有两份略有矛盾的人物小传，想先核对冲突再开书">带旧设定开书核对冲突</button>
+              </div>
+            </div>
+
+            <div class="home-grid">
+              <div>
+                <div class="sec-hd">
+                  <h2>继续创作书架 <span class="badge" id="bookCountBadge">2 本</span></h2>
+                  <span class="muted" style="font-size:12px;">每本书独立建档，设定互不串扰</span>
+                </div>
+                <div id="bookshelfList"></div>
+              </div>
+              <div>
+                <div class="sec-hd">
+                  <h2>灵感便签 <span class="badge accent" id="ideaCountBadge">3 条</span></h2>
+                  <button class="btn xs" id="btnAddIdea">+ 记一条</button>
+                </div>
+                <div id="ideaList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: PLANNING ==================== -->
+        <section class="view-pane" id="view-plan">
+          <aside class="sub-nav">
+            <div class="sub-nav-title">故事规划</div>
+            <button class="sub-nav-btn active" data-plan-tab="master">
+              <span>书与卷总设</span><span class="badge">总设</span>
+            </button>
+            <button class="sub-nav-btn" data-plan-tab="arcs">
+              <span>近期剧情单元</span><span class="badge accent">近期</span>
+            </button>
+            <button class="sub-nav-btn" data-plan-tab="trial">
+              <span>试写对比</span><span class="badge info">样稿</span>
+            </button>
+            <div style="margin-top:auto;padding:10px;border-radius:8px;background:var(--bg-paper);border:1px solid var(--border);font-size:11.5px;color:var(--text-sub);line-height:1.6;">
+              <strong>本章细纲</strong><br/>
+              在写作台右栏随写随改，避免两处重复维护。
+              <div style="margin-top:8px;">
+                <button class="btn xs soft" style="width:100%;" onclick="switchSpace('write')">去写作台看本章细纲 →</button>
+              </div>
+            </div>
+          </aside>
+          <div class="plan-main scroll-y" id="planContent"></div>
+        </section>
+
+        <!-- ==================== VIEW 3: WRITING STUDIO ==================== -->
+        <section class="view-pane active" id="view-write">
+          <!-- Left: Volume TOC + Search -->
+          <aside class="toc-pane">
+            <div class="toc-head">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <strong style="font-size:12.5px;">卷章目录</strong>
+                <button class="btn xs soft" id="btnNewChapter" title="新建下一章">+ 新章</button>
+              </div>
+              <input class="input" id="tocSearch" placeholder="搜索全书正文或章名…" style="padding:5px 8px;font-size:12px;" />
+            </div>
+            <div class="scroll-y" style="flex:1;" id="tocTree"></div>
+          </aside>
+
+          <!-- Optional Reference Split Pane -->
+          <aside class="ref-split" id="refSplitPane">
+            <div class="ref-head">
+              <select class="select" id="refSourceSelect" style="width:auto;padding:3px 6px;font-size:12px;">
+                <option value="ch141">对照：第 141 章 · 密室赠药</option>
+                <option value="char_shenyan">对照：沈砚（人物档案）</option>
+                <option value="char_pei">对照：裴清霜（隐藏真相）</option>
+              </select>
+              <button class="btn xs" id="btnCloseSplit" title="关闭对照分屏">✕</button>
+            </div>
+            <div class="ref-body scroll-y" id="refSplitBody"></div>
+          </aside>
+
+          <!-- Center: Continuous Paper -->
+          <main class="editor-col">
+            <div class="readonly-banner" id="readonlyBanner">
+              <span><strong>只读回看</strong> · 正在查看 <span id="viewingChLabel">第 141 章</span>（当前创作目标：<strong>第 <span id="targetChLabel">142</span> 章</strong>）</span>
+              <button class="btn sm primary" id="btnReturnTarget">返回当前章</button>
+            </div>
+
+            <div class="editor-toolbar">
+              <div class="ver-tabs" id="verTabs"></div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="muted" style="font-size:11.5px;">拖选正文任意文字可原地润色或改写</span>
+                <button class="btn sm soft" id="btnAiWrite">AI 续写</button>
+              </div>
+            </div>
+
+            <div class="paper-scroll scroll-y" id="paperScroll">
+              <div class="paper-sheet" id="paperSheet"></div>
+            </div>
+          </main>
+
+          <!-- Right Writing Dock -->
+          <aside class="write-dock">
+            <div class="dock-tabs">
+              <button class="dock-tab" data-dock="outline">本章细纲</button>
+              <button class="dock-tab" data-dock="cast">本章出场</button>
+              <button class="dock-tab active" data-dock="review">审稿定稿 <span class="badge danger" id="reviewCountBadge" style="margin-left:2px;">2</span></button>
+            </div>
+            <div class="dock-body scroll-y" id="dockBody"></div>
+          </aside>
+        </section>
+
+        <!-- ==================== VIEW 4: WORLD ==================== -->
+        <section class="view-pane" id="view-world">
+          <aside class="sub-nav">
+            <div class="sub-nav-title">全书世界设定</div>
+            <button class="sub-nav-btn active" data-world-cat="characters"><span>人物档案</span><span class="badge" id="cnt-characters">3</span></button>
+            <button class="sub-nav-btn" data-world-cat="graph"><span>人物关系图</span><span class="badge accent">图谱</span></button>
+            <button class="sub-nav-btn" data-world-cat="realms"><span>境界体系</span><span class="badge" id="cnt-realms">4</span></button>
+            <button class="sub-nav-btn" data-world-cat="skills"><span>功法技能</span><span class="badge" id="cnt-skills">3</span></button>
+            <button class="sub-nav-btn" data-world-cat="items"><span>物品法宝</span><span class="badge" id="cnt-items">3</span></button>
+            <button class="sub-nav-btn" data-world-cat="map"><span>势力与地图</span><span class="badge info">地图</span></button>
+            <button class="sub-nav-btn" data-world-cat="threads"><span>伏笔池</span><span class="badge warn" id="cnt-threads">3</span></button>
+            <button class="sub-nav-btn" data-world-cat="chronicle"><span>编年史</span><span class="badge" id="cnt-chronicle">4</span></button>
+          </aside>
+          <div class="world-main" id="worldMain"></div>
+        </section>
+
+        <!-- ==================== VIEW 5: STYLE & SETTINGS ==================== -->
+        <section class="view-pane scroll-y" id="view-settings">
+          <div class="settings-wrap" id="settingsContent"></div>
+        </section>
+
+      </div>
+
+      <!-- ==================== GLOBAL RIGHT EDITOR COMPANION ==================== -->
+      <aside class="companion" id="companionPanel">
+        <div class="comp-head">
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+            <span class="badge accent">资深主编</span>
+            <select class="select" id="topicSelect" style="padding:3px 6px;font-size:12px;width:160px;">
+              <option value="t1">第 142 章寒毒与审稿</option>
+              <option value="t2">第二卷裴清霜卧底线</option>
+              <option value="t3">开书脑洞 · 青玄收尸人</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="btn xs" id="btnNewTopic" title="新建讨论主题">+</button>
+            <button class="btn xs" id="btnHideCompanion" title="收起主编栏">✕</button>
+          </div>
+        </div>
+
+        <div class="comp-ctx" id="compCtxBar"></div>
+
+        <div class="comp-msgs scroll-y" id="compMsgs"></div>
+
+        <div class="comp-foot">
+          <div class="composer-box">
+            <textarea class="composer-ta" id="compInput" placeholder="和主编讨论剧情、质疑逻辑、@ 引用人物设定，或直接说「记住：…」&#10;Enter 发送 · Shift+Enter 换行"></textarea>
+            <div class="composer-bar">
+              <div style="display:flex;gap:5px;">
+                <button class="btn xs" id="btnPinRef" title="固定参考资料到当前讨论">@ 引用设定</button>
+                <button class="btn xs" id="btnSaveLastIdea" title="把最新一条好建议存为灵感">存为灵感</button>
+              </div>
+              <button class="btn primary sm" id="btnCompSend">发送</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 28px BOTTOM STATUS BAR -->
+  <footer class="statusbar">
+    <div class="sb-group">
+      <span><span class="sb-dot"></span> 已自动保存</span>
+      <span id="sbWordCount">本章 3,920 字（目标 3,600–4,400）</span>
+      <span id="sbCost">本章已用额度 ¥0.42</span>
+    </div>
+    <div class="sb-group">
+      <span id="sbTaskState" class="muted">第 142 章 · 待审稿</span>
+      <button class="btn xs primary" id="btnFooterCommit">核对并定稿</button>
+    </div>
+  </footer>
+</div>
+
+<!-- REAL SELECTION FLOAT BAR -->
+<div class="sel-float" id="selFloat">
+  <button class="btn xs soft" data-rw="polish">AI 润色</button>
+  <button class="btn xs soft" data-rw="tighten">精简</button>
+  <button class="btn xs soft" data-rw="expand">扩写</button>
+  <button class="btn xs" id="btnCloseSel">✕</button>
+</div>
+
+<!-- INLINE RED/GREEN DIFF POPOVER -->
+<div class="diff-popover" id="diffPopover">
+  <div class="card-hd" style="margin-bottom:6px;">
+    <strong style="font-size:13px;">选区改写对比</strong>
+    <span class="badge accent">已遵循本书风格卡</span>
+  </div>
+  <div style="font-family:var(--font-prose);font-size:13.5px;line-height:1.8;background:var(--bg-paper);padding:10px;border-radius:7px;border:1px solid var(--border);margin-bottom:10px;">
+    <div style="margin-bottom:6px;"><span class="diff-del" id="diffOldText"></span></div>
+    <div><span class="diff-add" id="diffNewText"></span></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <span class="muted" style="font-size:11.5px;">只替换选中部分，不影响其余文字</span>
+    <div style="display:flex;gap:6px;">
+      <button class="btn sm" id="btnCancelDiff">取消</button>
+      <button class="btn sm primary" id="btnApplyDiff">确认替换</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SHEET -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal-card">
+    <div class="modal-hd">
+      <h3 id="modalTitle">弹窗标题</h3>
+      <button class="btn xs" id="btnModalClose">✕</button>
+    </div>
+    <div class="modal-bd" id="modalBody"></div>
+    <div class="modal-ft" id="modalFooter"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== STATE ====================
+const state = {
+  theme: 'light',
+  space: 'write',
+  bookId: 'changye',
+  planTab: 'arcs',
+  worldCat: 'characters',
+  worldItemId: 'c_shenyan',
+  worldBlindTab: 'known',
+  dockTab: 'review',
+  splitOpen: false,
+  companionOpen: true,
+  volCollapsed: false,
+  activeChId: 142,
+  targetChId: 142,
+  draftVer: 'v1',
+  topicId: 't1',
+  graphZoom: 1,
+  pinnedRefs: ['沈砚', '赤阳散'],
+  selectedMapNode: null,
+  startupMode: 'resume',
+  versionNo: 141,
+
+  // Streaming state for AI 续写
+  streamStatus: 'idle', // idle | running | paused
+  streamTimer: null,
+  streamFullText: '正思忖间，门缝底下忽然极轻地滑进半张折起的桑皮纸。沈砚脚步微顿，俯身拈起纸角，只见暗红血迹写着三个小字——“莫入潭”。纸背似乎还有一行小字，被门外吹进的雪水浸得半湿。',
+  streamCursor: 0,
+
+  // Real selection state
+  selInfo: null,
+
+  books: [
+    {
+      id: 'changye', title: '《长夜斩星录》', genre: '古典仙侠 · 悬疑连载',
+      chapters: 142, words: '56.8 万字', updated: '刚刚',
+      lastHook: '第 141 章末：裴清霜于雪夜密室递出赤阳散，门外却响起长老叩门声。',
+      nextStep: '完成第 142 章审稿（2 项待核对）并定稿'
+    },
+    {
+      id: 'qingxuan', title: '《青玄收尸人》', genre: '暗黑宗门 · 苟道破局',
+      chapters: 1, words: '3,240 字', updated: '昨天 22:14',
+      lastHook: '开书试写阶段：已定第一章看清凶手、章末遇见“已死”之人。',
+      nextStep: '在规划页对比两版开头并转为正式第一章草稿'
+    }
+  ],
+
+  ideas: [
+    { id: 'i1', tag: '开篇钩子', text: '收尸杂役读取死者最后三息记忆，却在第二天宗门点卯时看见死者活生生站在队列里朝自己笑。' },
+    { id: 'i2', tag: '人物弧光', text: '表面帮主角压制寒毒的药师，其实是借试药把主角当成替死蛊的容器。' },
+    { id: 'i3', tag: '伏笔点子', text: '听雪剑的裂纹并非外力所伤，而是每次靠近真正的凶手就会自行渗出霜气。' }
+  ],
+
+  masterPitch: '古典仙侠悬疑连载。主角沈砚出身低微且身染寒毒，凭谨慎观察、剑道天赋与逆向推演在宗门暗流中步步破局。核心期待：草蛇灰线、草根反杀、每卷揭开一层更大真相。',
+  masterNodes: [
+    { id: 'n1', title: '寒潭反杀周怀安暗线 · 借未拆封赤阳散反设局', level: '必须发生' },
+    { id: 'n2', title: '裴清霜生死关头倒戈 · 揭露玄冥阁暗桩身份', level: '倾向发生' },
+    { id: 'n3', title: '大师兄是否为冒名顶替 · 视读者反馈决定是否反转', level: '备选方案' }
+  ],
+
+  arcs: [
+    { id: 'a1', title: '单元一 · 寒毒初现与雪夜赠药', start: 138, len: 5, status: '进行中', summary: '沈砚寒毒发作，裴清霜暗中递出赤阳散；外门弟子接连失踪的线索指向寒潭禁地。' },
+    { id: 'a2', title: '单元二 · 寒潭试炼与冒名者现身', start: 143, len: 8, status: '待推进', summary: '宗门大比前夕的寒潭试炼，冒名顶替大师兄的人试图借兽潮除掉沈砚。' },
+    { id: 'a3', title: '单元三 · 剑冢真相与第一层叛变', start: 151, len: 7, status: '远期规划', summary: '听雪剑在剑冢共鸣，揭开三年前玄霜谷血案的第一层伪证，保留幕后主使真相。' }
+  ],
+
+  trials: [
+    {
+      id: 'tr1', label: '试写 A · 冷峻悬疑视角',
+      meta: '第三人称限制视角 · 信息缓慢渗出',
+      text: '义庄的油灯快熬干时，沈砚才掀开第三具尸首的草席。\n\n死者袖口还沾着外门药圃特有的赤泥，脖颈上却没有半分挣扎的指痕。沈砚指尖刚触到对方眉心，一缕刺骨寒意便顺着经脉倒灌进识海——他看见一只戴着青铜指环的手，在对方咽气前优雅地行了一个内门长老的稽首礼。\n\n“好重的礼数。”沈砚收手擦净指腹，推开义庄木门准备去领今早的稀粥。可刚踏过门槛，迎面走来领扫帚的杂役抬起头，冲他露出一口白牙：“沈师兄，昨晚睡得可好？”\n\n那是刚才还躺在草席下的脸。'
+    },
+    {
+      id: 'tr2', label: '试写 B · 快节奏强冲突视角',
+      meta: '贴身强动作 · 开场直接抛出奇观',
+      text: '“死了就别装了，睁眼看看是谁杀的你。”\n\n沈砚一掌按在死者天灵盖上，脑海中轰然炸开三息血色画面：断剑、青铜指环、以及内门执法堂的牌匾。还没等他消化完这份足以掉脑袋的秘密，义庄外忽然传来一阵轻快的脚步声。\n\n木门吱呀推开，晨光里站着个提着食盒的青年，笑着把馒头递过来：“沈师弟，趁热吃。”\n\n沈砚盯着对方颈间那道本该致命的细红血线，缓缓攥紧了腰间的剔骨刀。'
+    }
+  ],
+
+  chapters: {
+    140: {
+      vol: '第三卷 · 霜落青玄', title: '第 140 章 · 寒潭异动', status: '已定稿',
+      paras: [
+        '入冬后的第一场雪下得极沉，寒潭水面却反常地浮起一层淡青薄雾。沈砚立在崖畔，听雪剑在鞘中发出极轻的嗡鸣。',
+        '巡山弟子匆匆来报，昨夜又有两名外门弟子在药圃北侧失踪，现场只余半截烧焦的引魂香。'
+      ]
+    },
+    141: {
+      vol: '第三卷 · 霜落青玄', title: '第 141 章 · 密室赠药', status: '已定稿',
+      paras: [
+        '雪夜四更，裴清霜推开石室暗门，袖中滑出一只封着红蜡的瓷瓶放在案上。',
+        '“这是赤阳散，”她压低声音，眉眼藏在烛影之后，“若寒毒再犯，服下一钱可压制三个时辰。只是此药性烈，切莫在人前动用。”',
+        '沈砚刚伸手接过瓷瓶，还未及细问来历，石室外的青石阶上忽然响起三声不疾不徐的叩门声。'
+      ]
+    },
+    142: {
+      vol: '第三卷 · 霜落青玄', title: '第 142 章 · 寒毒初现与旧剑微瑕', status: '待审稿',
+      versionOrder: ['v1', 'v2'],
+      versionLabels: { v1: '当前草稿', v2: '备选稿 v2' },
+      versions: {
+        v1: [
+          '石室门外的叩门声停在第三下。沈砚将那只尚带余温的瓷瓶收入袖袋，指尖抵住听雪剑柄，缓步上前拉开了门闩。',
+          '来人竟是执法堂二长老周怀安。他目光掠过室内未散的冷香，似笑非笑地问道：“沈师侄深夜未歇，莫非寒毒又发作了？我听闻有人私藏<span class="wavy fact" data-rev="r1">赤阳散，想来你方才已服下压毒</span>，脸色才这般红润。”',
+          '沈砚垂眸拱手，心底却骤然一凛。他确实接过了赤阳散，却连蜡封都未曾拆开，周怀安这一句分明是在试探药瓶的去向。',
+          '送走周怀安后，沈砚回身拔出听雪剑借灯细看。剑脊靠近护手处<span class="wavy fact" data-rev="r2">刚浮现出一道发丝般的细微裂纹，可再凝神细瞧，那裂口竟比昨夜还深了三分</span>，隐隐透出一丝不属于此界灵气的幽蓝寒芒。',
+          '窗外风雪愈急，沈砚望着案上未拆封的赤阳散，<span class="wavy style" data-rev="r3">心里翻来覆去地想着裴清霜究竟站在哪一边，一时间思绪万千、难以平复</span>。明天便是寒潭试炼启程之日，他必须在天亮前决定是否将此事告知大师兄。'
+        ],
+        v2: [
+          '石室门外的叩门声落下三息，沈砚并未立刻开门，而是先将未拆封的赤阳散藏入暗格，才从容拉开木闩。',
+          '周怀安立在雪帘之外，袖口沾着一星极淡的青灰药粉。他并未多言，只盯着沈砚腰间的听雪剑看了片刻，留下一句“明日寒潭风大，好自为之”便转身没入风雪。',
+          '待脚步声彻底远去，沈砚拔剑入鞘的动作顿了一瞬——听雪剑脊上那道细纹，正随着周怀安远去的方向缓缓敛去幽蓝微光。'
+        ]
+      }
+    }
+  },
+
+  beats: [
+    { id: 'b1', title: '节拍 1 · 藏药应对周怀安试探', words: '1,100 字', done: true, note: '沈砚未服药，以礼数周旋，反套出周怀安对赤阳散的关注。' },
+    { id: 'b2', title: '节拍 2 · 察觉听雪剑异常裂纹', words: '1,300 字', done: true, note: '裂纹遇敌共鸣，此处自动隐藏裴清霜卧底真相，避免提前写漏。' },
+    { id: 'b3', title: '节拍 3 · 寒潭启程前的抉择停点', words: '1,500 字', done: false, note: '止于门缝塞进半张带血纸条，沈砚尚未翻看背面小字。' }
+  ],
+
+  reviews: [
+    {
+      id: 'r1', type: 'fact', risk: '高风险事实', title: 'AI 疑似误提取：沈砚“已服下赤阳散”',
+      evidence: '第 141 章与本章第 3 段均写明蜡封未拆；第 2 段仅为周怀安的口头试探，不应记为“已服药生效”。',
+      fromState: '物品状态：沈砚持有（未拆封）', toState: '建议变更：沈砚已服药（寒毒压制 3 时辰）',
+      status: 'pending'
+    },
+    {
+      id: 'r2', type: 'fact', risk: '高风险事实', title: '原文前后矛盾：听雪剑裂纹首次出现 vs 比昨夜更深',
+      evidence: '同段前句称“刚浮现出一道细微裂纹”，后句又称“比昨夜还深了三分”，时间线自相矛盾。',
+      fromState: '第 140 章记录：剑身完好无裂', toState: '需统一为“首次出现”或补写昨夜旧伤',
+      status: 'pending'
+    },
+    {
+      id: 'r3', type: 'style', risk: '审美建议', title: '末尾心理独白偏虚，建议改用动作外化',
+      evidence: '“思绪万千、难以平复”命中本书《风格卡》禁用词，建议改为指尖摩挲红蜡封口的动作描写。',
+      fromState: '常规审美建议（可直接忽略）', toState: '可选优化：以动作替代抽象心理总结',
+      status: 'optional'
+    }
+  ],
+
+  world: {
+    characters: [
+      {
+        id: 'c_shenyan', name: '沈砚', role: '主角 · 外门执剑弟子', tag: '已锁定',
+        known: '出身寒微，身负玄霜寒毒，佩剑「听雪剑」。第 141 章末从裴清霜处接过未拆封的赤阳散。',
+        belief: '沈砚目前以为裴清霜只是同情自己的药堂师姐，尚不知她与执法堂暗线的真实牵连；以为寒毒源于三年前旧伤。',
+        secret: '沈砚体内的寒毒实为宗门上代剑主遗留的冰魄剑种；揭露条件：第三卷末进入剑冢核心池后方可写明。',
+        decisionNote: '第 136 章讨论确定：让沈砚晚三卷再得知身世，拉长前中期反杀期待。',
+        decisionTopic: 't2',
+        props: [{ k: '当前境界', v: '筑基后期（压制状态）' }, { k: '核心法宝', v: '听雪剑（微瑕）' }, { k: '所属势力', v: '青玄宗 · 外门' }]
+      },
+      {
+        id: 'c_pei', name: '裴清霜', role: '核心女配 · 药堂执事', tag: '已采用',
+        known: '医术高超，性格清冷。第 141 章雪夜冒风险向沈砚赠予赤阳散，并嘱咐不可在人前动用。',
+        belief: '外门弟子普遍以为她与周怀安不合；她本人以为沈砚尚不知道赤阳散内混有追踪灵引。',
+        secret: '裴清霜受制于玄冥阁毒誓，被迫监视剑种容器，但暗中已生反意；揭露条件：寒潭试炼生死关头。',
+        decisionNote: '决定保留其双面卧底身份，暂不在第 142 章挑明，保持悬疑张力。',
+        decisionTopic: 't2',
+        props: [{ k: '当前境界', v: '金丹初期' }, { k: '表面身份', v: '青玄宗药堂执事' }, { k: '隐藏阵营', v: '玄冥阁（待揭露）' }]
+      },
+      {
+        id: 'c_zhou', name: '周怀安', role: '阶段反派 · 执法堂二长老', tag: '已采用',
+        known: '行事老辣，掌管外门刑罚。第 142 章深夜造访沈砚石室，言语试探赤阳散去向。',
+        belief: '周怀安笃定沈砚已经服下赤阳散，正在布控明日寒潭试炼的截杀网。',
+        secret: '他本人并不知道真正幕后主使已将他也列为弃子。',
+        decisionNote: '定位为第一至三卷明面压迫感来源。',
+        decisionTopic: 't1',
+        props: [{ k: '当前境界', v: '元婴初期' }, { k: '关键特征', v: '左手戴青铜指环' }]
+      }
+    ],
+    realms: [
+      { id: 'rm1', name: '炼气期（一至九层）', role: '基础引气', tag: '已锁定', known: '外门杂役与普通弟子阶段，寿元百载，无法御剑飞行。', belief: '世俗武林以为炼气已是仙人。', secret: '暂无未揭露设定。', decisionNote: '采用经典五境体系降低读者理解门槛。', decisionTopic: 't1', props: [{ k: '代表人物', v: '外门杂役' }] },
+      { id: 'rm2', name: '筑基期', role: '道基初成', tag: '已锁定', known: '灵气化液，可驱动中品法器，寿元二百。沈砚当前处于筑基后期。', belief: '宗门普遍认为寒毒入体者终生无望金丹。', secret: '冰魄剑种觉醒后可直接跨阶引动剑意。', decisionNote: '卡住沈砚境界以制造越阶反杀爽点。', decisionTopic: 't1', props: [{ k: '突破条件', v: '寒毒压制或彻底炼化' }] },
+      { id: 'rm3', name: '金丹期', role: '宗门中坚', tag: '已采用', known: '内门执事与精英真传标准，裴清霜现为金丹初期。', belief: '金丹修士已可开宗立派。', secret: '暂无未揭露设定。', decisionNote: '作为前中期战力参照。', decisionTopic: 't2', props: [{ k: '代表人物', v: '裴清霜' }] },
+      { id: 'rm4', name: '元婴期', role: '长老巨头', tag: '已采用', known: '宗门高层战力，周怀安处于元婴初期，具备神识压迫。', belief: '不可力敌。', secret: '周怀安因早年强行破境留有暗伤。', decisionNote: '预留后续反杀破绽。', decisionTopic: 't1', props: [{ k: '代表人物', v: '周怀安' }] }
+    ],
+    skills: [
+      { id: 'sk1', name: '斩星九剑', role: '残缺剑诀', tag: '已锁定', known: '沈砚目前仅修成前三式「微光」「断雪」「落星」，重快不重繁。', belief: '外人以为只是普通外门剑法变种。', secret: '第四式起需以冰魄剑种驱动。', decisionNote: '按卷逐步解锁新剑式。', decisionTopic: 't1', props: [{ k: '当前掌握', v: '第 1–3 式' }] },
+      { id: 'sk2', name: '寒霜敛息术', role: '隐匿身法', tag: '已采用', known: '借寒毒之气掩盖真实灵力波动，近身三丈内极难察觉。', belief: '周怀安以为沈砚只是普通敛息符。', secret: '暂无。', decisionNote: '支撑苟道潜行与反侦察桥段。', decisionTopic: 't1', props: [{ k: '代价', v: '每次使用加剧寒毒半成' }] },
+      { id: 'sk3', name: '赤阳镇魂诀', role: '药堂秘术', tag: '已采用', known: '裴清霜用于炼制赤阳散的心法。', belief: '纯阳驱寒。', secret: '可暗中混入灵引丝。', decisionNote: '呼应第 141 章赠药伏笔。', decisionTopic: 't2', props: [{ k: '持有者', v: '裴清霜' }] }
+    ],
+    items: [
+      { id: 'it1', name: '赤阳散（红蜡封瓷瓶）', role: '关键丹药', tag: '核对中', known: '第 141 章由裴清霜赠予沈砚，目前【未拆封、未服用】。', belief: '周怀安误以为沈砚已经服下。', secret: '瓶塞红蜡内混有微量追踪灵粉。', decisionNote: '第 142 章审稿重点：严防 AI 误判为已服药。', decisionTopic: 't1', props: [{ k: '当前持有', v: '沈砚（袖袋）' }, { k: '物理状态', v: '蜡封完好' }] },
+      { id: 'it2', name: '听雪剑', role: '主角佩剑', tag: '已锁定', known: '玄铁寒玉所铸，第 142 章剑脊首次浮现细微裂纹。', belief: '外人视作普通中品灵剑。', secret: '裂纹遇玄冥阁暗桩会渗出幽蓝霜气。', decisionNote: '作为核心探测型伏笔。', decisionTopic: 't1', props: [{ k: '流转记录', v: '第 12 章剑冢拾得 → 沈砚持有' }] },
+      { id: 'it3', name: '青铜指环', role: '关键物证', tag: '已采用', known: '周怀安左手常戴之物，与三年前血案幸存者描述吻合。', belief: '执法堂内部信物。', secret: '内侧刻有玄冥阁暗纹。', decisionNote: '串联主线调查线索。', decisionTopic: 't1', props: [{ k: '当前持有', v: '周怀安' }] }
+    ],
+    threads: [
+      { id: 'th1', name: '伏笔 #07 · 赤阳散红蜡追踪粉', role: '近期回收（第 145 章）', tag: '活跃中', known: '第 141 章埋下“切莫在人前动用”的异样嘱咐。', belief: '读者隐约觉得药有问题。', secret: '第 145 章沈砚借未拆封瓷瓶反设陷阱诱导周怀安入局。', decisionNote: '保证主角智商在线。', decisionTopic: 't1', props: [{ k: '埋设章节', v: '第 141 章' }, { k: '预计回收', v: '第 145 章' }] },
+      { id: 'th2', name: '伏笔 #12 · 听雪剑裂纹遇敌共鸣', role: '中期回收（第 152 章）', tag: '活跃中', known: '第 142 章首次出现幽蓝细纹。', belief: '沈砚暂以为是剑身老化。', secret: '在剑冢揭露其与冰魄剑种的绑定关系。', decisionNote: '需先修正第 142 章时间线矛盾。', decisionTopic: 't1', props: [{ k: '埋设章节', v: '第 142 章' }, { k: '预计回收', v: '第 152 章' }] },
+      { id: 'th3', name: '伏笔 #03 · 外门药圃失踪弟子', role: '本卷主线', tag: '活跃中', known: '第 140 章再失踪两人，现场遗留引魂香。', belief: '宗门封锁消息称妖兽作祟。', secret: '实为玄冥阁筛选剑种容器的地下试验。', decisionNote: '推动寒潭试炼剧情单元。', decisionTopic: 't2', props: [{ k: '埋设章节', v: '第 140 章' }, { k: '预计回收', v: '第 148 章' }] }
+    ],
+    chronicle: [
+      { id: 'ch_e1', name: '玄霜历 312 年 · 玄霜谷血案', role: '前史基石', tag: '已锁定', known: '沈砚幼年唯一幸存，自此身染寒毒。', belief: '官府定性为魔修劫掠。', secret: '实为夺取冰魄剑种。', decisionNote: '全书总纲起点。', decisionTopic: 't2', props: [{ k: '关联章节', v: '第 1 章 / 第 88 章' }] },
+      { id: 'ch_e2', name: '玄霜历 319 年冬 · 寒潭异动', role: '第 140 章', tag: '已定稿', known: '入冬初雪，药圃北侧再失两名外门弟子。', belief: '宗门紧张戒备。', secret: '无。', decisionNote: '第三卷开端时间起点。', decisionTopic: 't1', props: [{ k: '关联章节', v: '第 140 章' }] },
+      { id: 'ch_e3', name: '玄霜历 319 年冬 · 雪夜密室赠药', role: '第 141 章', tag: '已定稿', known: '四更时分裴清霜赠出赤阳散，周怀安随即叩门。', belief: '三方各怀鬼胎。', secret: '无。', decisionNote: '关键时间节点。', decisionTopic: 't1', props: [{ k: '关联章节', v: '第 141 章' }] },
+      { id: 'ch_e4', name: '玄霜历 319 年冬 · 寒潭试炼启程', role: '第 143 章（计划）', tag: '未来规划', known: '次日天明启程前往寒潭禁地。', belief: '尚未发生。', secret: '周怀安暗布截杀。', decisionNote: '待第 142 章定稿后开启。', decisionTopic: 't1', props: [{ k: '关联章节', v: '第 143 章' }] }
+    ]
+  },
+
+  mapNodes: [
+    { id: 'm1', name: '青玄外门石室', ch: 141, x: 190, y: 240, color: 'var(--accent)', desc: '第 141–142 章发生地。裴清霜雪夜赠药，周怀安随后深夜上门试探。' },
+    { id: 'm2', name: '寒潭禁地', ch: 140, x: 430, y: 145, color: 'var(--warn)', desc: '外门弟子接连失踪之处，单元二《寒潭试炼》主战场，周怀安在此布控截杀网。' },
+    { id: 'm3', name: '古剑冢核心池', ch: 142, x: 620, y: 285, color: 'var(--danger)', desc: '第三卷高潮地点（预计第 152 章），听雪剑觉醒并揭露冰魄剑种真相之地。' }
+  ],
+
+  styleCard: {
+    baseVoice: '冷峻克制、留白有力，偏向古典仙侠悬疑质感；多用短句与感官白描（霜气、烛影、剑鸣），少用现代网络热词。',
+    sceneTips: '1. 对峙场景先写微动作与视线落点，再出对话；2. 战斗描写先交代双方距离、地形与退路；3. 章末留悬念停点，绝不提前总结升华。',
+    blacklist: ['思绪万千', '难以平复', '嘴角勾起一抹邪魅的笑', '恐怖如斯', '不由得倒吸一口凉气', '仿佛在诉说着什么'],
+    samples: ['《长夜斩星录》第 12 章 · 剑冢初雪', '《长夜斩星录》第 88 章 · 密室对峙']
+  },
+
+  prefs: [
+    { id: 'p1', scope: '全局', level: '原则', text: '指出剧情问题时直接给原文依据和两个以上可执行替代方案，不空泛夸奖。', active: true },
+    { id: 'p2', scope: '本书', level: '禁止', text: '严禁使用“思绪万千 / 难以平复”等抽象心理总结替代具体动作描写。', active: true },
+    { id: 'p3', scope: '全局', level: '偏好', text: '每章收尾优先采用「信息突变」或「二选一」钩子，控制在 3,800–4,200 字。', active: true }
+  ],
+
+  topics: {
+    t1: [
+      {
+        role: 'ai', tag: '原文事实冲突', tagClass: 'danger',
+        text: '我刚核对了第 142 章草稿，发现两处需要你裁决的硬问题：\n1. 自动整理把周怀安的试探话术误判成了沈砚「已服下赤阳散」，建议你在右栏直接点【否决】；\n2. 听雪剑裂纹前句写“刚浮现”，后句写“比昨夜更深”，时间线冲突，需要修改正文统一。',
+        proposal: null
+      },
+      {
+        role: 'user',
+        text: '赤阳散确实没吃，我等会否决。另外我总觉得单元二（寒潭试炼 8 章）有点拖，能不能压紧凑一点？'
+      },
+      {
+        role: 'ai', tag: '规划推演', tagClass: 'warn',
+        text: '同意你的直觉。8 章铺垫会让寒潭试炼前的悬疑感泄气。我建议把单元二从 8 章压缩到 5 章，让冒名者在第 145 章就借赤阳散追踪粉提前暴露，顺手把伏笔 #07 一起回收。你可以勾选要采纳的调整：',
+        proposal: {
+          id: 'prop_arc2', adopted: false,
+          items: [
+            { id: 'pi1', checked: true, text: '单元二《寒潭试炼》预计章数：8 章 → 5 章（第 143–147 章）' },
+            { id: 'pi2', checked: true, text: '单元三《剑冢真相》自动顺延提前至 第 148–154 章' },
+            { id: 'pi3', checked: true, text: '伏笔 #07（红蜡追踪粉）回收点前移至 第 145 章' }
+          ]
+        }
+      }
+    ],
+    t2: [
+      {
+        role: 'ai', tag: '决定出处', tagClass: 'info',
+        text: '关于裴清霜的定位：你最终拍板保留她的“玄冥阁双面卧底”身份，在第三卷寒潭生死关头前，AI 执笔会自动隐藏这一真相，防止提前剧透。',
+        proposal: null
+      }
+    ],
+    t3: [
+      {
+        role: 'ai', tag: '开书推演', tagClass: 'accent',
+        text: '《青玄收尸人》这个核很有抓手！如果你坚持第一章就看清凶手面容，为了不损失悬疑感，我建议章末让“已经死在草席下的死者”活生生走进来叫出主角名字——把悬念从“谁杀了人”升级成“死者为何还活着”。',
+        proposal: null
+      }
+    ]
+  }
+};
+
+// ==================== HELPERS ====================
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function openModal(title, bodyHtml, footerHtml) {
+  $('#modalTitle').textContent = title;
+  $('#modalBody').innerHTML = bodyHtml;
+  $('#modalFooter').innerHTML = footerHtml;
+  $('#modalMask').classList.add('open');
+}
+function closeModal() { $('#modalMask').classList.remove('open'); }
+function stripHtml(s) { const d = document.createElement('div'); d.innerHTML = s; return d.textContent || ''; }
+
+function renderBookSelect() {
+  $('#bookSelect').innerHTML = state.books.map(b =>
+    `<option value="${b.id}" ${b.id === state.bookId ? 'selected' : ''}>${b.title} · 第 ${b.chapters} 章</option>`
+  ).join('');
+}
+
+// ==================== NAVIGATION & CONTEXT ====================
+function switchSpace(space) {
+  state.space = space;
+  $$('.rail-btn').forEach(b => b.classList.toggle('active', b.dataset.space === space));
+  $$('.view-pane').forEach(v => v.classList.toggle('active', v.id === 'view-' + space));
+  updateContextBar();
+  if (space === 'home') renderHome();
+  if (space === 'plan') renderPlan();
+  if (space === 'write') renderWrite();
+  if (space === 'world') renderWorld();
+  if (space === 'settings') renderSettings();
+}
+
+function updateContextBar() {
+  const map = {
+    home: '首页 · 书库与灵感',
+    plan: '规划 · ' + (state.planTab === 'master' ? '书与卷总设' : state.planTab === 'arcs' ? '近期剧情单元' : '试写对比'),
+    write: `写作 · 第 ${state.activeChId} 章` + (state.activeChId !== state.targetChId ? '（回看）' : ''),
+    world: '世界 · 全书设定',
+    settings: '文风 · 风格卡与偏好'
+  };
+  $('#compCtxBar').innerHTML = `
+    <span class="muted">当前：</span>
+    <span class="badge accent">${map[state.space]}</span>
+    ${state.pinnedRefs.map((r, i) => `<span class="badge">${r} <button onclick="unpinRef(${i})" title="移除参考" style="margin-left:2px;">×</button></span>`).join('')}
+  `;
+  const topEl = $('#topStatusText');
+  if (state.activeChId !== state.targetChId && state.space === 'write') {
+    topEl.innerHTML = `<span class="badge warn">只读回看第 ${state.activeChId} 章</span> <span>当前创作目标：第 ${state.targetChId} 章</span>`;
+  } else {
+    const book = state.books.find(b => b.id === state.bookId) || state.books[0];
+    const ch = state.chapters[state.activeChId];
+    topEl.textContent = `${book.title} · ${state.space === 'write' && ch ? ch.title : map[state.space]}`;
+  }
+}
+
+window.unpinRef = i => { state.pinnedRefs.splice(i, 1); updateContextBar(); };
+
+// ==================== 1. HOME ====================
+function renderHome() {
+  $('#bookCountBadge').textContent = state.books.length + ' 本';
+  $('#bookshelfList').innerHTML = state.books.map(b => `
+    <div class="book-card ${b.id === state.bookId ? 'current' : ''}">
+      <div class="card-hd" style="margin-bottom:4px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <strong style="font-size:15px;font-family:var(--font-prose);">${b.title}</strong>
+          <span class="badge accent">${b.genre}</span>
+        </div>
+        <span class="muted" style="font-size:11.5px;">${b.updated}</span>
+      </div>
+      <div class="book-meta"><span>已写 ${b.chapters} 章</span><span>·</span><span>${b.words}</span></div>
+      <div style="font-size:12.5px;color:var(--text-sub);background:var(--bg-paper);padding:8px 10px;border-radius:7px;border:1px solid var(--border);margin-bottom:10px;">
+        <div><strong>上次落点：</strong>${b.lastHook}</div>
+        <div style="margin-top:3px;color:var(--accent);"><strong>建议下一步：</strong>${b.nextStep}</div>
+      </div>
+      <div style="display:flex;gap:7px;">
+        <button class="btn sm primary" onclick="enterBook('${b.id}','write')">继续写作</button>
+        <button class="btn sm" onclick="enterBook('${b.id}','plan')">进入规划</button>
+        <button class="btn sm" onclick="enterBook('${b.id}','world')">查看世界</button>
+      </div>
+    </div>
+  `).join('');
+
+  $('#ideaCountBadge').textContent = state.ideas.length + ' 条';
+  $('#ideaList').innerHTML = state.ideas.map((i, idx) => `
+    <div class="idea-card">
+      <div class="card-hd" style="margin-bottom:5px;">
+        <span class="badge">${i.tag}</span>
+        <div style="display:flex;gap:4px;">
+          <button class="btn xs soft" onclick="discussIdea('${i.id}')">继续聊</button>
+          <button class="btn xs primary" onclick="openNewBookModal('${i.id}')">用此开书</button>
+          <button class="btn xs" onclick="deleteIdea(${idx})" title="删除">✕</button>
+        </div>
+      </div>
+      <p>${i.text}</p>
+    </div>
+  `).join('');
+}
+
+window.deleteIdea = idx => { state.ideas.splice(idx, 1); renderHome(); toast('已删除灵感'); };
+window.enterBook = (id, targetSpace) => {
+  state.bookId = id;
+  renderBookSelect();
+  if (id === 'qingxuan' && targetSpace === 'plan') state.planTab = 'trial';
+  switchSpace(targetSpace);
+};
+window.discussIdea = id => {
+  const idea = state.ideas.find(x => x.id === id);
+  if (!idea) return;
+  toggleCompanion(true);
+  state.topicId = 't3';
+  $('#topicSelect').value = 't3';
+  sendCompanionMessage(`我想围绕这条灵感继续聊聊：${idea.text}`);
+};
+
+// ==================== 2. PLANNING ====================
+function renderPlan() {
+  $$('[data-plan-tab]').forEach(b => b.classList.toggle('active', b.dataset.planTab === state.planTab));
+  const el = $('#planContent');
+  if (state.planTab === 'master') {
+    el.innerHTML = `
+      <div class="plan-header">
+        <div>
+          <h2>书与卷总设</h2>
+          <div class="muted" style="font-size:12px;">作品核心构想、全书关键节点与当前卷目标同屏编辑，随时调整。</div>
+        </div>
+        <button class="btn primary sm" onclick="state.masterPitch=$('#masterPitchTa').value;toast('书与卷总设已保存')">保存修改</button>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-hd"><h3 class="card-title">核心卖点与基调</h3><span class="badge ok">已锁定</span></div>
+        <textarea class="textarea" id="masterPitchTa" rows="3">${state.masterPitch}</textarea>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-hd">
+          <h3 class="card-title">全书关键节点</h3>
+          <button class="btn xs soft" onclick="openAddNodeModal()">+ 添加节点</button>
+        </div>
+        ${state.masterNodes.map((n, i) => `
+          <div class="pref-item">
+            <input class="input" value="${n.title}" style="border:none;background:transparent;padding:2px 4px;font-weight:500;" onchange="state.masterNodes[${i}].title=this.value"/>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <select class="select" style="width:auto;padding:2px 6px;font-size:11.5px;" onchange="state.masterNodes[${i}].level=this.value">
+                ${['必须发生','倾向发生','备选方案','暂时搁置'].map(lv => `<option ${n.level===lv?'selected':''}>${lv}</option>`).join('')}
+              </select>
+              <button class="btn xs" onclick="state.masterNodes.splice(${i},1);renderPlan()">✕</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="card">
+        <div class="card-hd"><h3 class="card-title">当前卷 · 第三卷《霜落青玄》目标与防剧透边界</h3><span class="badge info">第 138–158 章</span></div>
+        <div style="font-size:12.5px;line-height:1.7;color:var(--text-sub);">
+          <div><strong>阶段目标：</strong>查明外门弟子失踪真相，破除周怀安在寒潭的截杀网，令听雪剑完成首次觉醒。</div>
+          <div style="margin-top:6px;"><strong>防剧透边界：</strong>本卷末仅揭开“玄冥阁渗透宗门”与“裴清霜双面身份”，<strong>严禁提前写明沈砚体内冰魄剑种真相</strong>。</div>
+        </div>
+      </div>
+    `;
+  } else if (state.planTab === 'arcs') {
+    el.innerHTML = `
+      <div class="plan-header">
+        <div>
+          <h2>近期剧情单元（未来 5–20 章）</h2>
+          <div class="muted" style="font-size:12px;">增减章数或调序时后续章节自动顺延；改完后可一键请主编推演对人物和伏笔的影响。</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn sm" onclick="openAddArcModal()">+ 新增单元</button>
+          <button class="btn primary sm" id="btnAskArcImpact">请主编推演改纲影响</button>
+        </div>
+      </div>
+      ${state.arcs.map((a, idx) => `
+        <div class="arc-card">
+          <div class="arc-top">
+            <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:220px;">
+              <span class="badge accent">第 ${a.start}–${a.start + a.len - 1} 章</span>
+              <input class="input" value="${a.title}" style="border:none;background:transparent;padding:2px 4px;font-weight:600;font-size:13.5px;" onchange="state.arcs[${idx}].title=this.value"/>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <span class="muted" style="font-size:12px;">章数</span>
+              <button class="btn xs" onclick="changeArcLen('${a.id}', -1)">−</button>
+              <strong style="min-width:22px;text-align:center;">${a.len}</strong>
+              <button class="btn xs" onclick="changeArcLen('${a.id}', 1)">+</button>
+              <button class="btn xs" ${idx === 0 ? 'disabled' : ''} onclick="moveArc(${idx}, -1)" title="上移">↑</button>
+              <button class="btn xs" ${idx === state.arcs.length - 1 ? 'disabled' : ''} onclick="moveArc(${idx}, 1)" title="下移">↓</button>
+            </div>
+          </div>
+          <textarea class="textarea" rows="2" style="font-size:12.5px;" onchange="state.arcs[${idx}].summary=this.value">${a.summary}</textarea>
+        </div>
+      `).join('')}
+    `;
+    $('#btnAskArcImpact').onclick = () => {
+      toggleCompanion(true);
+      state.topicId = 't1';
+      $('#topicSelect').value = 't1';
+      sendCompanionMessage('我刚调整了近期剧情单元的章数和顺序，请帮我推演对人物线和伏笔的影响。');
+    };
+  } else {
+    el.innerHTML = `
+      <div class="plan-header">
+        <div>
+          <h2>试写与多版开头对比</h2>
+          <div class="muted" style="font-size:12px;">试写样稿独立保存，不污染正式设定；满意后一键转为草稿进入写作台。</div>
+        </div>
+        <button class="btn sm soft" onclick="generateNewTrial()">+ 融合两版再试写一版</button>
+      </div>
+      <div class="trial-grid">
+        ${state.trials.map(t => `
+          <div class="card">
+            <div class="card-hd"><strong style="font-size:13.5px;">${t.label}</strong><span class="badge">样稿</span></div>
+            <div class="muted" style="font-size:11.5px;">${t.meta}</div>
+            <div class="trial-prose">${t.text}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <button class="btn sm" onclick="extractStyleFromTrial('${t.id}')">提取文风到风格卡</button>
+              <button class="btn sm primary" onclick="adoptTrial('${t.id}')">转为草稿去写作 →</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+}
+
+window.openAddNodeModal = () => {
+  openModal('添加全书关键节点', `
+    <div style="margin-bottom:10px;"><div class="muted" style="font-size:12px;margin-bottom:4px;">节点内容</div><input class="input" id="newNodeTitle" placeholder="例如：主角在宗门大比当众拆穿二长老伪装"/></div>
+    <div><div class="muted" style="font-size:12px;margin-bottom:4px;">确定程度</div>
+      <select class="select" id="newNodeLevel"><option>必须发生</option><option>倾向发生</option><option>备选方案</option><option>暂时搁置</option></select>
+    </div>
+  `, `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="confirmAddNode()">添加</button>`);
+};
+window.confirmAddNode = () => {
+  const title = $('#newNodeTitle').value.trim();
+  if (!title) return;
+  state.masterNodes.push({ id: 'n' + Date.now(), title, level: $('#newNodeLevel').value });
+  closeModal(); renderPlan(); toast('已添加关键节点');
+};
+
+window.openAddArcModal = () => {
+  openModal('新增剧情单元', `
+    <div style="margin-bottom:10px;"><div class="muted" style="font-size:12px;margin-bottom:4px;">单元标题</div><input class="input" id="newArcTitle" placeholder="例如：单元四 · 玄冥阁暗线浮出水面"/></div>
+    <div style="margin-bottom:10px;"><div class="muted" style="font-size:12px;margin-bottom:4px;">预计章数</div><input class="input" id="newArcLen" type="number" value="6" min="2" max="20"/></div>
+    <div><div class="muted" style="font-size:12px;margin-bottom:4px;">核心冲突概述</div><textarea class="textarea" id="newArcSum" rows="3" placeholder="写明起因、目标、阻力与遗留悬念…"></textarea></div>
+  `, `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="confirmAddArc()">添加单元</button>`);
+};
+window.confirmAddArc = () => {
+  const title = $('#newArcTitle').value.trim();
+  if (!title) return;
+  state.arcs.push({ id: 'a' + Date.now(), title, start: 1, len: Math.max(2, parseInt($('#newArcLen').value, 10) || 6), status: '远期规划', summary: $('#newArcSum').value.trim() || '待补充详细推进。' });
+  recalcArcs(); closeModal(); renderPlan(); toast('已新增剧情单元并自动排好章号');
+};
+
+window.generateNewTrial = () => {
+  state.trials.push({
+    id: 'tr' + Date.now(),
+    label: `试写 ${String.fromCharCode(64 + state.trials.length + 1)} · 悬疑与动作融合版`,
+    meta: '结合 A 版冷峻氛围 + B 版贴身张力',
+    text: '油灯将灭未灭，沈砚反手按在死者眉心，三息霜寒顺着指骨直冲天灵——青铜指环、稽首礼、执法堂牌匾。\n\n他刚起身擦净指腹，义庄木门便被晨风推开。门外站着提食盒的杂役，颈间细红血线隐在衣领下，冲他笑道：“沈师兄，今日的粥热好了。”'
+  });
+  renderPlan();
+  toast('已生成新的融合试写版本');
+};
+window.extractStyleFromTrial = id => {
+  const t = state.trials.find(x => x.id === id);
+  state.styleCard.samples.unshift(`试写样稿 · ${t.label}`);
+  toast('已将该试写样稿加入本书《风格卡》参考样本');
+};
+window.adoptTrial = id => {
+  const t = state.trials.find(x => x.id === id);
+  if (!t) return;
+  const ch = state.chapters[state.targetChId];
+  const newVerKey = 'v' + (ch.versionOrder.length + 1);
+  ch.versionOrder.push(newVerKey);
+  ch.versionLabels[newVerKey] = `试写转入 ${newVerKey}`;
+  ch.versions[newVerKey] = t.text.split('\n\n');
+  state.draftVer = newVerKey;
+  state.activeChId = state.targetChId;
+  switchSpace('write');
+  toast(`已将「${t.label}」转为新草稿版本，原有手稿完整保留`);
+};
+
+function recalcArcs() {
+  let cursor = 138;
+  state.arcs.forEach(a => { a.start = cursor; cursor += a.len; });
+}
+window.changeArcLen = (id, delta) => {
+  const a = state.arcs.find(x => x.id === id);
+  if (!a) return;
+  a.len = Math.max(2, Math.min(20, a.len + delta));
+  recalcArcs(); renderPlan();
+};
+window.moveArc = (idx, dir) => {
+  const ni = idx + dir;
+  if (ni < 0 || ni >= state.arcs.length) return;
+  [state.arcs[idx], state.arcs[ni]] = [state.arcs[ni], state.arcs[idx]];
+  recalcArcs(); renderPlan();
+};
+
+// ==================== 3. WRITING STUDIO ====================
+function renderWrite() {
+  renderToc($('#tocSearch').value);
+  renderVersionTabs();
+  renderPaper();
+  renderDock();
+  renderRefSplit();
+  updateReviewBadges();
+  updateWordCount();
+}
+
+function renderToc(filter = '') {
+  const q = (filter || '').trim();
+  const ids = Object.keys(state.chapters).map(Number).sort((a, b) => a - b);
+  const items = ids.filter(id => {
+    if (!q) return true;
+    const ch = state.chapters[id];
+    const body = ch.versions ? (ch.versions[ch.versionOrder[0]] || []).join('') : (ch.paras || []).join('');
+    return ch.title.includes(q) || body.includes(q);
+  });
+  $('#tocTree').innerHTML = `
+    <div class="vol-hd" onclick="state.volCollapsed=!state.volCollapsed;renderToc($('#tocSearch').value)">
+      <span>${state.volCollapsed ? '▸' : '▾'} 第三卷 · 霜落青玄</span>
+      <span class="muted">${items.length} 章</span>
+    </div>
+    ${state.volCollapsed ? '' : items.map(id => {
+      const ch = state.chapters[id];
+      const isAct = id === state.activeChId;
+      const isTarget = id === state.targetChId;
+      return `<div class="ch-item ${isAct ? 'active' : ''} ${isTarget ? 'target-ch' : ''}" onclick="openChapter(${id})">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${ch.title}</span>
+      </div>`;
+    }).join('')}
+    ${q && items.length === 0 ? '<div class="muted" style="padding:14px;font-size:12px;">全书未搜到相关内容</div>' : ''}
+  `;
+}
+
+function renderVersionTabs() {
+  const isReadonly = state.activeChId !== state.targetChId;
+  const ch = state.chapters[state.activeChId];
+  const tabs = $('#verTabs');
+  if (isReadonly || !ch.versions) {
+    tabs.innerHTML = `<span class="badge">${ch.status || '已定稿'}</span>`;
+    return;
+  }
+  tabs.innerHTML = ch.versionOrder.map(vk =>
+    `<button class="ver-tab ${state.draftVer === vk ? 'active' : ''}" onclick="switchDraftVer('${vk}')">${ch.versionLabels[vk] || vk}</button>`
+  ).join('') + `<button class="ver-tab" onclick="createNewDraftVer()">+ 新建一版</button>`;
+}
+
+window.switchDraftVer = vk => {
+  state.draftVer = vk;
+  renderVersionTabs();
+  renderPaper();
+  updateWordCount();
+};
+
+window.createNewDraftVer = () => {
+  const ch = state.chapters[state.targetChId];
+  const curParas = ch.versions[state.draftVer] || [];
+  const nextKey = 'v' + (ch.versionOrder.length + 1);
+  ch.versionOrder.push(nextKey);
+  ch.versionLabels[nextKey] = `备选稿 ${nextKey}`;
+  ch.versions[nextKey] = [...curParas];
+  state.draftVer = nextKey;
+  renderVersionTabs();
+  renderPaper();
+  toast(`已新建「备选稿 ${nextKey}」，原版本内容完整保留`);
+};
+
+window.openChapter = id => {
+  state.activeChId = id;
+  renderWrite();
+  updateContextBar();
+};
+
+function renderPaper() {
+  const ch = state.chapters[state.activeChId];
+  const isReadonly = state.activeChId !== state.targetChId;
+  $('#readonlyBanner').classList.toggle('show', isReadonly);
+  $('#viewingChLabel').textContent = `第 ${state.activeChId} 章`;
+  $('#targetChLabel').textContent = state.targetChId;
+  $('#btnAiWrite').style.display = isReadonly ? 'none' : 'inline-flex';
+
+  const paras = isReadonly ? (ch.paras || ch.versions[ch.versionOrder[0]]) : (ch.versions[state.draftVer] || []);
+  $('#paperSheet').innerHTML = `
+    <h1 class="paper-ch-title">${ch.title}</h1>
+    ${paras.map((p, idx) => `<p class="prose-p" data-pidx="${idx}" ${isReadonly ? '' : 'contenteditable="true"'}>${p}</p>`).join('')}
+  `;
+
+  // Persist user typing directly into state
+  if (!isReadonly) {
+    $$('#paperSheet .prose-p').forEach(p => {
+      p.oninput = () => {
+        const i = parseInt(p.dataset.pidx, 10);
+        ch.versions[state.draftVer][i] = p.innerHTML;
+        updateWordCount();
+      };
+    });
+  }
+
+  // Bind wavy underline clicks -> highlight review card
+  $$('#paperSheet .wavy').forEach(span => {
+    const rev = state.reviews.find(r => r.id === span.dataset.rev);
+    if (rev && rev.status !== 'pending' && rev.status !== 'optional') span.classList.add('resolved');
+    span.onclick = e => {
+      e.stopPropagation();
+      state.dockTab = 'review';
+      renderDock();
+      const card = document.querySelector(`.review-card[data-rev="${span.dataset.rev}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('highlight');
+        setTimeout(() => card.classList.remove('highlight'), 1400);
+      }
+    };
+  });
+}
+
+function updateWordCount() {
+  const ch = state.chapters[state.activeChId];
+  const paras = ch.versions ? (ch.versions[state.draftVer] || []) : (ch.paras || []);
+  const textLen = paras.map(p => stripHtml(p).replace(/\s/g, '').length).reduce((a, b) => a + b, 0);
+  // Add realistic chapter base length for demo readability on ch142
+  const displayCount = state.activeChId === 142 ? 3650 + textLen : textLen;
+  $('#sbWordCount').textContent = `本章 ${displayCount.toLocaleString()} 字（目标 3,600–4,400）`;
+}
+
+// Real mouse selection -> show inline rewrite float bar
+$('#paperScroll').addEventListener('mouseup', () => {
+  if (state.activeChId !== state.targetChId) return;
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) return;
+  const text = sel.toString().trim();
+  if (text.length < 4) return;
+  const range = sel.getRangeAt(0);
+  const pEl = range.commonAncestorContainer.nodeType === 1
+    ? range.commonAncestorContainer.closest('.prose-p')
+    : range.commonAncestorContainer.parentElement?.closest('.prose-p');
+  if (!pEl) return;
+
+  const rect = range.getBoundingClientRect();
+  state.selInfo = { pidx: parseInt(pEl.dataset.pidx, 10), text, rect };
+  const sf = $('#selFloat');
+  sf.style.top = Math.max(52, rect.top - 42) + 'px';
+  sf.style.left = Math.min(window.innerWidth - 260, Math.max(12, rect.left)) + 'px';
+  sf.classList.add('show');
+});
+
+$('#btnCloseSel').onclick = () => { $('#selFloat').classList.remove('show'); state.selInfo = null; };
+$$('[data-rw]').forEach(btn => btn.onclick = () => {
+  if (!state.selInfo) return;
+  const mode = btn.dataset.rw;
+  const orig = state.selInfo.text;
+  let rewritten = orig;
+  if (mode === 'polish') {
+    rewritten = orig.includes('思绪万千')
+      ? '指腹在瓷瓶冰凉的红蜡封口上摩挲了三遍，终究还是将它按回袖底暗袋'
+      : orig + '，灯影随风一晃，室内霎时沉静得只剩雪落檐声';
+  } else if (mode === 'tighten') {
+    rewritten = orig.length > 16 ? orig.slice(0, Math.ceil(orig.length * 0.65)) + '。' : orig;
+  } else {
+    rewritten = orig + '。檐外风雪扑窗，寒意顺着青石缝隙渗进鞋底，令他指节微微发僵';
+  }
+  state.selInfo.rewritten = rewritten;
+  $('#selFloat').classList.remove('show');
+  $('#diffOldText').textContent = orig;
+  $('#diffNewText').textContent = rewritten;
+  const dp = $('#diffPopover');
+  dp.style.top = Math.min(window.innerHeight - 230, Math.max(60, state.selInfo.rect.bottom + 10)) + 'px';
+  dp.style.left = Math.min(window.innerWidth - 450, Math.max(20, state.selInfo.rect.left)) + 'px';
+  dp.classList.add('show');
+});
+
+$('#btnCancelDiff').onclick = () => { $('#diffPopover').classList.remove('show'); state.selInfo = null; };
+$('#btnApplyDiff').onclick = () => {
+  if (!state.selInfo) return;
+  const ch = state.chapters[state.targetChId];
+  const cur = ch.versions[state.draftVer][state.selInfo.pidx];
+  ch.versions[state.draftVer][state.selInfo.pidx] = cur.replace(state.selInfo.text, state.selInfo.rewritten);
+  if (state.selInfo.text.includes('思绪万千')) {
+    const r3 = state.reviews.find(r => r.id === 'r3');
+    if (r3) r3.status = 'edited';
+  }
+  $('#diffPopover').classList.remove('show');
+  state.selInfo = null;
+  renderPaper();
+  renderDock();
+  updateWordCount();
+  toast('已替换选中文字');
+};
+
+// Real streaming AI 续写 + Pause / Resume
+$('#btnAiWrite').onclick = () => {
+  const btn = $('#btnAiWrite');
+  const ch = state.chapters[state.targetChId];
+  if (state.streamStatus === 'running') {
+    clearInterval(state.streamTimer);
+    state.streamStatus = 'paused';
+    btn.textContent = '继续写完';
+    btn.className = 'btn sm warn';
+    $('#sbTaskState').textContent = '已暂停续写 · 已生成文字已保留';
+    return;
+  }
+  if (state.streamStatus === 'idle') {
+    state.streamCursor = 0;
+    ch.versions[state.draftVer].push('');
+  }
+  state.streamStatus = 'running';
+  btn.textContent = '暂停生成';
+  btn.className = 'btn sm danger';
+  $('#sbTaskState').textContent = '正在顺着当前情节流式续写…';
+  const pIdx = ch.versions[state.draftVer].length - 1;
+  state.streamTimer = setInterval(() => {
+    state.streamCursor += 3;
+    ch.versions[state.draftVer][pIdx] = state.streamFullText.slice(0, state.streamCursor);
+    renderPaper();
+    updateWordCount();
+    $('#paperScroll').scrollTop = $('#paperScroll').scrollHeight;
+    if (state.streamCursor >= state.streamFullText.length) {
+      clearInterval(state.streamTimer);
+      state.streamStatus = 'idle';
+      btn.textContent = 'AI 续写';
+      btn.className = 'btn sm soft';
+      const b3 = state.beats.find(b => b.id === 'b3');
+      if (b3) b3.done = true;
+      renderDock();
+      $('#sbTaskState').textContent = '续写完成 · 本章待审稿';
+      toast('已完成本章末节拍续写');
+    }
+  }, 55);
+};
+
+function renderRefSplit() {
+  $('#refSplitPane').classList.toggle('open', state.splitOpen);
+  $('#btnSplitToggle').classList.toggle('active', state.splitOpen);
+  if (!state.splitOpen) return;
+  const src = $('#refSourceSelect').value;
+  if (src === 'ch141') {
+    $('#refSplitBody').innerHTML = `<div class="badge" style="margin-bottom:10px;">只读对照 · 第 141 章</div>` +
+      state.chapters[141].paras.map(p => `<p style="text-indent:2em;margin:0 0 12px;">${p}</p>`).join('');
+  } else {
+    const c = src === 'char_pei' ? state.world.characters[1] : state.world.characters[0];
+    $('#refSplitBody').innerHTML = `
+      <div class="badge accent" style="margin-bottom:10px;">人物对照 · ${c.name}</div>
+      <p><strong>已知事实：</strong>${c.known}</p>
+      <p><strong>角色认知：</strong>${c.belief}</p>
+      <div class="blind-box secret" style="font-family:var(--font-ui);font-size:12px;"><strong>未揭露真相（仅作者可见）：</strong><br/>${c.secret}</div>
+    `;
+  }
+}
+
+function renderDock() {
+  $$('.dock-tab').forEach(t => t.classList.toggle('active', t.dataset.dock === state.dockTab));
+  const body = $('#dockBody');
+  if (state.dockTab === 'outline') {
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:12.5px;">第 ${state.targetChId} 章细纲</strong>
+        <button class="btn xs soft" onclick="addBeat()">+ 加节拍</button>
+      </div>
+      ${state.beats.map((b, i) => `
+        <div class="beat-card">
+          <div class="card-hd" style="margin-bottom:4px;">
+            <label style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px;cursor:pointer;">
+              <input type="checkbox" ${b.done ? 'checked' : ''} onchange="state.beats[${i}].done=this.checked;renderDock()"/>
+              <span>${b.title}</span>
+            </label>
+            <span class="badge">${b.words}</span>
+          </div>
+          <textarea class="textarea" rows="2" style="font-size:12px;padding:5px 7px;" onchange="state.beats[${i}].note=this.value">${b.note}</textarea>
+        </div>
+      `).join('')}
+      <div class="card" style="background:var(--bg-paper);margin-top:10px;">
+        <div style="font-size:12px;font-weight:600;margin-bottom:4px;">防剧透视线预览</div>
+        <div class="muted" style="font-size:11.5px;line-height:1.55;">AI 执笔时会自动隐藏未揭露真相（冰魄剑种、玄冥暗桩），只依据第 ${state.targetChId - 1} 章前已定稿内容写作。</div>
+      </div>
+    `;
+  } else if (state.dockTab === 'cast') {
+    body.innerHTML = `
+      <div class="muted" style="font-size:12px;margin-bottom:10px;">自动跟随第 ${state.activeChId} 章，点开即可查档案或放进左侧分屏对照：</div>
+      ${state.world.characters.map(c => `
+        <div class="card" style="margin-bottom:9px;padding:11px;">
+          <div class="card-hd" style="margin-bottom:4px;"><strong>${c.name}</strong><span class="badge">${c.role.split('·')[1] || c.role}</span></div>
+          <div class="sub" style="font-size:12px;margin-bottom:8px;">${c.known}</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn xs soft" onclick="jumpWorldChar('${c.id}')">进档案</button>
+            <button class="btn xs" onclick="openCharInSplit('${c.id === 'c_pei' ? 'char_pei' : 'char_shenyan'}')">分屏对照</button>
+          </div>
+        </div>
+      `).join('')}
+    `;
+  } else {
+    const pendingHigh = state.reviews.filter(r => r.type === 'fact' && r.status === 'pending').length;
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:12.5px;">审稿与设定核对</strong>
+        <span class="badge ${pendingHigh ? 'danger' : 'ok'}">${pendingHigh ? pendingHigh + ' 项待裁决' : '可以定稿'}</span>
+      </div>
+      ${state.reviews.map(r => `
+        <div class="review-card ${r.type} ${r.status !== 'pending' && r.status !== 'optional' ? 'done' : ''}" data-rev="${r.id}">
+          <div class="card-hd" style="margin-bottom:4px;">
+            <span class="badge ${r.type === 'fact' ? 'danger' : r.type === 'plan' ? 'warn' : 'info'}">${r.risk}</span>
+            <span class="badge ${r.status === 'confirmed' ? 'ok' : r.status === 'rejected' ? 'accent' : ''}">
+              ${r.status === 'pending' ? '待处理' : r.status === 'optional' ? '可忽略' : r.status === 'confirmed' ? '已确认' : r.status === 'rejected' ? '已否决' : r.status === 'fixed' ? '已修正' : '已改正文'}
+            </span>
+          </div>
+          <div style="font-weight:600;font-size:12.5px;margin-bottom:4px;cursor:pointer;" onclick="locateReviewInPaper('${r.id}')">${r.title}</div>
+          <div class="sub" style="font-size:11.5px;line-height:1.55;margin-bottom:6px;">${r.evidence}</div>
+          <div style="font-size:11.5px;background:var(--bg-paper);padding:6px 8px;border-radius:6px;border:1px solid var(--border);">
+            <div>${r.fromState}</div>
+            <div style="color:var(--accent);margin-top:2px;">→ ${r.toState}</div>
+          </div>
+          <div class="review-ops">
+            <button class="btn xs ok" onclick="handleReview('${r.id}','confirmed')">确认</button>
+            <button class="btn xs" onclick="openFixReviewModal('${r.id}')">修正</button>
+            <button class="btn xs warn" onclick="handleReview('${r.id}','rejected')">否决</button>
+            <button class="btn xs soft" onclick="handleReview('${r.id}','edit')">改正文</button>
+          </div>
+        </div>
+      `).join('')}
+      <button class="btn primary" style="width:100%;margin-top:6px;" ${pendingHigh ? 'disabled' : ''} onclick="commitChapter()">
+        ${pendingHigh ? `请先处理完 ${pendingHigh} 项高风险核对` : `✓ 确认定稿并开启第 ${state.targetChId + 1} 章`}
+      </button>
+    `;
+  }
+}
+
+window.addBeat = () => {
+  state.beats.push({ id: 'b' + Date.now(), title: `节拍 ${state.beats.length + 1} · 新增情节要点`, words: '1,000 字', done: false, note: '写明本段冲突推进与角色反应…' });
+  renderDock();
+};
+
+function updateReviewBadges() {
+  const n = state.reviews.filter(r => r.type === 'fact' && r.status === 'pending').length;
+  $('#reviewCountBadge').textContent = n;
+  $('#reviewCountBadge').className = 'badge ' + (n ? 'danger' : 'ok');
+  $('#writeAlertDot').style.display = n ? 'block' : 'none';
+}
+
+window.locateReviewInPaper = revId => {
+  const span = document.querySelector(`#paperSheet .wavy[data-rev="${revId}"]`);
+  if (!span) return;
+  span.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const p = span.closest('.prose-p');
+  if (p) { p.classList.add('flash'); setTimeout(() => p.classList.remove('flash'), 1200); }
+};
+
+window.openFixReviewModal = revId => {
+  const r = state.reviews.find(x => x.id === revId);
+  if (!r) return;
+  openModal('手动修正待入库设定', `
+    <div class="muted" style="font-size:12px;margin-bottom:8px;">原建议：${r.toState}</div>
+    <textarea class="textarea" id="fixRevInput" rows="3">${r.toState.replace(/^建议变更：/, '')}</textarea>
+  `, `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="saveFixReview('${revId}')">保存修正</button>`);
+};
+window.saveFixReview = revId => {
+  const r = state.reviews.find(x => x.id === revId);
+  if (r) { r.toState = '作者修正：' + $('#fixRevInput').value.trim(); r.status = 'fixed'; }
+  closeModal(); renderPaper(); renderDock(); updateReviewBadges();
+  toast('已保存修正后的设定状态');
+};
+
+window.handleReview = (revId, action) => {
+  const r = state.reviews.find(x => x.id === revId);
+  if (!r) return;
+  if (action === 'edit') {
+    locateReviewInPaper(revId);
+    if (revId === 'r2') {
+      state.chapters[142].versions.v1[3] = '送走周怀安后，沈砚回身拔出听雪剑借灯细看。剑脊靠近护手处<span class="wavy fact resolved" data-rev="r2">首次浮现出一道发丝般的细微裂纹</span>，隐隐透出一丝不属于此界灵气的幽蓝寒芒。';
+      r.status = 'edited';
+      toast('已定位并统一听雪剑时间线，复检通过');
+    } else {
+      r.status = 'edited';
+      toast('已跳到对应段落，修改后自动复检通过');
+    }
+  } else if (action === 'rejected') {
+    r.status = 'rejected';
+    toast('已否决误提取，该条不会写入正式设定');
+  } else {
+    r.status = 'confirmed';
+    toast('已确认该状态变更，定稿时同步更新');
+  }
+  renderPaper(); renderDock(); updateReviewBadges();
+};
+
+window.commitChapter = () => {
+  const curId = state.targetChId;
+  const curCh = state.chapters[curId];
+  curCh.status = '已定稿';
+  curCh.paras = [...(curCh.versions[state.draftVer] || [])];
+  state.versionNo += 1;
+
+  const nextId = curId + 1;
+  state.chapters[nextId] = {
+    vol: '第三卷 · 霜落青玄',
+    title: `第 ${nextId} 章 · 寒潭启程`,
+    status: '创作中',
+    versionOrder: ['v1'],
+    versionLabels: { v1: '当前草稿' },
+    versions: { v1: ['天色未明，寒潭外的山道已覆满新雪。沈砚将那半张带血的桑皮纸收入怀中，推门步入风雪。'] }
+  };
+  state.targetChId = nextId;
+  state.activeChId = nextId;
+  state.draftVer = 'v1';
+  state.books[0].chapters = nextId;
+  state.reviews.forEach(r => { if (r.type === 'fact') r.status = 'confirmed'; });
+  renderBookSelect();
+  renderWrite();
+  updateContextBar();
+  $('#sbTaskState').textContent = `第 ${curId} 章已定稿 · 正在写第 ${nextId} 章`;
+  toast(`第 ${curId} 章已定稿！已为你开启第 ${nextId} 章`);
+};
+
+window.jumpWorldChar = cid => { state.worldCat = 'characters'; state.worldItemId = cid; switchSpace('world'); };
+window.openCharInSplit = srcVal => { state.splitOpen = true; $('#refSourceSelect').value = srcVal; renderRefSplit(); };
+
+// ==================== 4. WORLD ====================
+function updateWorldCounts() {
+  ['characters','realms','skills','items','threads','chronicle'].forEach(k => {
+    const el = $('#cnt-' + k);
+    if (el) el.textContent = state.world[k].length;
+  });
+}
+
+function renderWorld() {
+  updateWorldCounts();
+  $$('[data-world-cat]').forEach(b => b.classList.toggle('active', b.dataset.worldCat === state.worldCat));
+  const main = $('#worldMain');
+
+  if (state.worldCat === 'graph') {
+    main.innerHTML = `
+      <div style="flex:1;padding:18px 22px;display:flex;flex-direction:column;gap:12px;">
+        <div class="card-hd" style="margin:0;">
+          <div>
+            <h2 style="margin:0;font-family:var(--font-prose);font-size:18px;">人物关系图</h2>
+            <div class="muted" style="font-size:12px;">点击任意人物节点直接打开档案；实线为公开关系，虚线为未揭露真相。</div>
+          </div>
+        </div>
+        <div class="canvas-box">
+          <div class="canvas-toolbar">
+            <button class="btn xs" onclick="zoomGraph(-0.15)">−</button>
+            <span class="muted" style="font-size:12px;padding:0 4px;">${Math.round(state.graphZoom * 100)}%</span>
+            <button class="btn xs" onclick="zoomGraph(0.15)">+</button>
+            <button class="btn xs" onclick="state.graphZoom=1;renderWorld()">重置</button>
+          </div>
+          <svg width="100%" height="100%" viewBox="0 0 760 430" style="transform:scale(${state.graphZoom});transform-origin:center;transition:transform 0.15s ease;">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)"/>
+              </marker>
+            </defs>
+            <line x1="220" y1="215" x2="490" y2="125" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr)"/>
+            <text x="350" y="155" fill="var(--accent)" font-size="12" text-anchor="middle">雪夜赠赤阳散（表面）</text>
+            <line x1="490" y1="145" x2="225" y2="230" stroke="var(--danger)" stroke-width="1.8" stroke-dasharray="5,5"/>
+            <text x="370" y="208" fill="var(--danger)" font-size="11.5" text-anchor="middle">玄冥阁暗中监视（未揭露）</text>
+            <line x1="220" y1="215" x2="490" y2="325" stroke="var(--warn)" stroke-width="2" marker-end="url(#arr)"/>
+            <text x="355" y="290" fill="var(--warn)" font-size="12" text-anchor="middle">深夜试探 · 寒潭截杀</text>
+            <line x1="510" y1="150" x2="510" y2="300" stroke="var(--border-strong)" stroke-width="1.6" stroke-dasharray="4,4"/>
+            <text x="575" y="230" fill="var(--text-muted)" font-size="11.5" text-anchor="middle">表面不合 / 暗线交错</text>
+            <g style="cursor:pointer;" onclick="jumpWorldChar('c_shenyan')">
+              <circle cx="190" cy="215" r="42" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="2.5"/>
+              <text x="190" y="212" text-anchor="middle" font-weight="700" fill="var(--text-main)" font-size="14">沈砚</text>
+              <text x="190" y="230" text-anchor="middle" fill="var(--text-muted)" font-size="11">筑基后期 · 主角</text>
+            </g>
+            <g style="cursor:pointer;" onclick="jumpWorldChar('c_pei')">
+              <circle cx="510" cy="120" r="40" fill="var(--bg-card)" stroke="var(--info)" stroke-width="2.2"/>
+              <text x="510" y="117" text-anchor="middle" font-weight="700" fill="var(--text-main)" font-size="14">裴清霜</text>
+              <text x="510" y="135" text-anchor="middle" fill="var(--text-muted)" font-size="11">金丹 · 药堂执事</text>
+            </g>
+            <g style="cursor:pointer;" onclick="jumpWorldChar('c_zhou')">
+              <circle cx="510" cy="330" r="40" fill="var(--bg-card)" stroke="var(--danger)" stroke-width="2.2"/>
+              <text x="510" y="327" text-anchor="middle" font-weight="700" fill="var(--text-main)" font-size="14">周怀安</text>
+              <text x="510" y="345" text-anchor="middle" fill="var(--text-muted)" font-size="11">元婴 · 执法长老</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.worldCat === 'map') {
+    const selNode = state.selectedMapNode || state.mapNodes[0];
+    main.innerHTML = `
+      <div style="flex:1;padding:18px 22px;display:flex;flex-direction:column;gap:12px;">
+        <div class="card-hd" style="margin:0;">
+          <div>
+            <h2 style="margin:0;font-family:var(--font-prose);font-size:18px;">势力与山河地图 · 青玄宗地界</h2>
+            <div class="muted" style="font-size:12px;">点击地图上任意地标，在下方查看详情并一键跳转关联章节。</div>
+          </div>
+        </div>
+        <div class="canvas-box">
+          <svg width="100%" height="100%" viewBox="0 0 760 360">
+            <path d="M40 300 Q180 180 340 240 T720 160" fill="none" stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="6,6"/>
+            <path d="M110 120 Q210 50 310 120 T530 100" fill="none" stroke="var(--accent-soft)" stroke-width="26" stroke-linecap="round"/>
+            ${state.mapNodes.map(m => `
+              <g style="cursor:pointer;" onclick="selectMapNode('${m.id}')">
+                <circle cx="${m.x}" cy="${m.y}" r="${selNode.id === m.id ? 15 : 11}" fill="${m.color}" opacity="${selNode.id === m.id ? 1 : 0.8}"/>
+                <text x="${m.x}" y="${m.y + 30}" text-anchor="middle" fill="var(--text-main)" font-weight="600" font-size="13">${m.name}</text>
+              </g>
+            `).join('')}
+          </svg>
+        </div>
+        <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div>
+            <strong>${selNode.name}</strong>
+            <div class="sub" style="font-size:12.5px;margin-top:3px;">${selNode.desc}</div>
+          </div>
+          <button class="btn sm primary" onclick="openChapter(${selNode.ch});switchSpace('write')">跳转到第 ${selNode.ch} 章 →</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const list = state.world[state.worldCat] || [];
+  let current = list.find(x => x.id === state.worldItemId) || list[0];
+  if (current) state.worldItemId = current.id;
+
+  main.innerHTML = `
+    <div class="world-list scroll-y">
+      <div style="padding:10px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:12.5px;">条目（${list.length}）</strong>
+        <button class="btn xs soft" onclick="openAddWorldItemModal()">+ 新增</button>
+      </div>
+      ${list.map(it => `
+        <div class="world-item ${it.id === current.id ? 'active' : ''}" onclick="selectWorldItem('${it.id}')">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:13px;">${it.name}</strong>
+            <span class="badge">${it.tag}</span>
+          </div>
+          <div class="muted" style="font-size:11.5px;margin-top:3px;">${it.role}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="world-detail scroll-y">
+      ${current ? `
+        <div class="card-hd">
+          <div style="flex:1;">
+            <input class="input" value="${current.name}" style="border:none;background:transparent;padding:0;font-family:var(--font-prose);font-size:20px;font-weight:700;" onchange="updateWorldField('name', this.value)"/>
+            <input class="input" value="${current.role}" style="border:none;background:transparent;padding:2px 0;font-size:12px;color:var(--text-muted);" onchange="updateWorldField('role', this.value)"/>
+          </div>
+          <button class="btn sm" onclick="addCustomProp()">+ 自定义字段</button>
+        </div>
+
+        <div class="blind-tabs">
+          <button class="blind-tab ${state.worldBlindTab === 'known' ? 'active' : ''}" onclick="setBlindTab('known')">已知事实（已定稿）</button>
+          <button class="blind-tab ${state.worldBlindTab === 'belief' ? 'active' : ''}" onclick="setBlindTab('belief')">角色认知（信息差）</button>
+          <button class="blind-tab ${state.worldBlindTab === 'secret' ? 'active' : ''}" onclick="setBlindTab('secret')">未揭露真相（防剧透隐藏）</button>
+        </div>
+
+        <div class="blind-box ${state.worldBlindTab === 'secret' ? 'secret' : ''}">
+          <textarea class="textarea" rows="3" style="border:none;background:transparent;padding:0;font-size:13px;" onchange="updateWorldField('${state.worldBlindTab}', this.value)">${current[state.worldBlindTab]}</textarea>
+        </div>
+
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-hd"><h3 class="card-title">属性与自定义字段</h3><span class="muted" style="font-size:11.5px;">直接修改即时保存</span></div>
+          ${current.props.map((p, idx) => `
+            <div class="prop-row">
+              <input class="input" value="${p.k}" style="padding:4px 6px;font-weight:600;font-size:12px;" onchange="updatePropKey(${idx}, this.value)"/>
+              <input class="input" value="${p.v}" style="padding:4px 8px;" onchange="updatePropVal(${idx}, this.value)"/>
+              <button class="btn xs" onclick="delProp(${idx})" title="删除字段">✕</button>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="card" style="background:var(--bg-paper);">
+          <div class="card-hd" style="margin-bottom:4px;">
+            <h3 class="card-title" style="font-size:12.5px;">决定来源备注</h3>
+            <button class="btn xs soft" onclick="jumpToDecisionTopic('${current.decisionTopic}')">在右侧主编栏查看原讨论 →</button>
+          </div>
+          <div class="sub" style="font-size:12px;">${current.decisionNote}</div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+window.selectMapNode = id => { state.selectedMapNode = state.mapNodes.find(m => m.id === id); renderWorld(); };
+window.zoomGraph = d => { state.graphZoom = Math.max(0.65, Math.min(1.5, state.graphZoom + d)); renderWorld(); };
+window.selectWorldItem = id => { state.worldItemId = id; renderWorld(); };
+window.setBlindTab = tab => { state.worldBlindTab = tab; renderWorld(); };
+window.updateWorldField = (field, val) => {
+  const cur = state.world[state.worldCat].find(x => x.id === state.worldItemId);
+  if (cur) { cur[field] = val; if (field === 'name' || field === 'role') renderWorld(); }
+};
+window.openAddWorldItemModal = () => {
+  openModal('新增世界设定条目', `
+    <div style="margin-bottom:10px;"><div class="muted" style="font-size:12px;margin-bottom:4px;">名称</div><input class="input" id="wiName" placeholder="例如：林长老 / 玄冰丹 / 落霞谷"/></div>
+    <div style="margin-bottom:10px;"><div class="muted" style="font-size:12px;margin-bottom:4px;">定位或简介</div><input class="input" id="wiRole" placeholder="例如：内门炼丹师 / 关键伏笔"/></div>
+    <div><div class="muted" style="font-size:12px;margin-bottom:4px;">已知事实</div><textarea class="textarea" id="wiKnown" rows="3" placeholder="写明目前正文已出现或确定的情况…"></textarea></div>
+  `, `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="confirmAddWorldItem()">添加</button>`);
+};
+window.confirmAddWorldItem = () => {
+  const name = $('#wiName').value.trim();
+  if (!name) return;
+  const item = {
+    id: 'w' + Date.now(), name, role: $('#wiRole').value.trim() || '待补充定位', tag: '新建',
+    known: $('#wiKnown').value.trim() || '待补充已知事实。', belief: '待补充角色认知。', secret: '暂无未揭露真相。',
+    decisionNote: '手动新建条目。', decisionTopic: 't1', props: [{ k: '备注', v: '待补充' }]
+  };
+  state.world[state.worldCat].unshift(item);
+  state.worldItemId = item.id;
+  closeModal(); renderWorld(); toast(`已新增设定「${name}」`);
+};
+window.addCustomProp = () => {
+  const cur = state.world[state.worldCat].find(x => x.id === state.worldItemId);
+  if (cur) { cur.props.push({ k: '新字段', v: '' }); renderWorld(); }
+};
+window.updatePropKey = (idx, val) => { const cur = state.world[state.worldCat].find(x => x.id === state.worldItemId); if (cur) cur.props[idx].k = val; };
+window.updatePropVal = (idx, val) => { const cur = state.world[state.worldCat].find(x => x.id === state.worldItemId); if (cur) cur.props[idx].v = val; };
+window.delProp = idx => { const cur = state.world[state.worldCat].find(x => x.id === state.worldItemId); if (cur) { cur.props.splice(idx, 1); renderWorld(); } };
+window.jumpToDecisionTopic = topicId => {
+  state.topicId = topicId;
+  $('#topicSelect').value = topicId;
+  toggleCompanion(true);
+  renderCompanion();
+};
+
+// ==================== 5. STYLE & SETTINGS ====================
+function renderSettings() {
+  const book = state.books.find(b => b.id === state.bookId) || state.books[0];
+  $('#settingsContent').innerHTML = `
+    <div class="plan-header">
+      <div>
+        <h2>文风《风格卡》与写作设置</h2>
+        <div class="muted" style="font-size:12px;">本书《风格卡》只影响当前作品；你的通用写作习惯会随你带到每本新书。</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-hd">
+        <h3 class="card-title">单书《风格卡》 · ${book.title}</h3>
+        <button class="btn sm soft" onclick="openAddSampleModal()">+ 添加参考样章</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div class="muted" style="font-size:12px;margin-bottom:4px;">基础语感</div>
+        <textarea class="textarea" rows="2" onchange="state.styleCard.baseVoice=this.value">${state.styleCard.baseVoice}</textarea>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div class="muted" style="font-size:12px;margin-bottom:4px;">场景技法提示</div>
+        <textarea class="textarea" rows="2" onchange="state.styleCard.sceneTips=this.value">${state.styleCard.sceneTips}</textarea>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div class="muted" style="font-size:12px;margin-bottom:6px;">参考样章（${state.styleCard.samples.length} 篇）</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${state.styleCard.samples.map((s, i) => `<span class="badge accent">${s} <button onclick="state.styleCard.samples.splice(${i},1);renderSettings()" style="margin-left:3px;">×</button></span>`).join('')}
+        </div>
+      </div>
+      <div>
+        <div class="muted" style="font-size:12px;margin-bottom:6px;">禁用词与 AI 味黑名单（正文命中即标蓝波浪线）</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          ${state.styleCard.blacklist.map((w, i) => `<span class="badge danger">${w} <button onclick="state.styleCard.blacklist.splice(${i},1);renderSettings()" style="margin-left:3px;">×</button></span>`).join('')}
+          <input class="input" id="newBlInput" placeholder="输入禁用词回车添加" style="width:150px;padding:3px 8px;font-size:12px;" onkeydown="if(event.key==='Enter'&&this.value.trim()){state.styleCard.blacklist.push(this.value.trim());renderSettings();}"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-hd">
+        <h3 class="card-title">明确记住的写作偏好</h3>
+        <button class="btn sm" onclick="openAddPrefModal()">+ 添加一条</button>
+      </div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px;">随时可编辑、停用或撤销。冲突时按：当前指令 &gt; 本章细纲 &gt; 本书风格卡 &gt; 全局偏好。</div>
+      ${state.prefs.map(p => `
+        <div class="pref-item" style="${p.active ? '' : 'opacity:0.5;'}">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="badge ${p.scope === '本书' ? 'accent' : ''}">${p.scope}</span>
+            <span class="badge ${p.level === '禁止' ? 'danger' : p.level === '原则' ? 'warn' : 'info'}">${p.level}</span>
+            <span style="font-size:12.5px;">${p.text}</span>
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button class="btn xs" onclick="togglePref('${p.id}')">${p.active ? '停用' : '启用'}</button>
+            <button class="btn xs danger" onclick="deletePref('${p.id}')">撤销</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><h3 class="card-title">模型与启动设置</h3><span class="badge ok">密钥仅存本机钥匙串</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div><div class="muted" style="font-size:12px;margin-bottom:4px;">资深主编 / 规划模型</div><input class="input" value="Claude / DeepSeek-R1（质量优先）"/></div>
+        <div><div class="muted" style="font-size:12px;margin-bottom:4px;">执笔 / 润色模型</div><input class="input" value="DeepSeek-V3 / Gemini Pro"/></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);">
+        <span style="font-size:12.5px;">打开软件时：</span>
+        <select class="select" style="width:240px;" onchange="state.startupMode=this.value;toast('已更新启动行为')">
+          <option value="resume" ${state.startupMode === 'resume' ? 'selected' : ''}>直接回到上次写到的地方（推荐）</option>
+          <option value="home" ${state.startupMode === 'home' ? 'selected' : ''}>每次都先打开创作首页</option>
+        </select>
+      </div>
+    </div>
+  `;
+}
+
+window.openAddSampleModal = () => {
+  openModal('添加参考样章', `
+    <div style="margin-bottom:10px;"><div class="muted" style="font-size:12px;margin-bottom:4px;">样章名称</div><input class="input" id="smName" placeholder="例如：第 45 章 · 雨夜刺杀"/></div>
+    <div><div class="muted" style="font-size:12px;margin-bottom:4px;">粘贴样章片段</div><textarea class="textarea" id="smText" rows="5" placeholder="粘贴你最满意的一段自有文风片段，用于提炼语感…"></textarea></div>
+  `, `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="confirmAddSample()">加入风格卡</button>`);
+};
+window.confirmAddSample = () => {
+  const n = $('#smName').value.trim() || '新增参考样章';
+  state.styleCard.samples.push(n);
+  closeModal(); renderSettings(); toast('已加入参考样章并更新风格卡');
+};
+
+window.openAddPrefModal = () => {
+  openModal('添加写作偏好', `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div><div class="muted" style="font-size:12px;margin-bottom:4px;">生效范围</div><select class="select" id="pfScope"><option>本书</option><option>全局</option></select></div>
+      <div><div class="muted" style="font-size:12px;margin-bottom:4px;">约束强度</div><select class="select" id="pfLevel"><option>原则</option><option>偏好</option><option>禁止</option></select></div>
+    </div>
+    <div><div class="muted" style="font-size:12px;margin-bottom:4px;">具体要求</div><textarea class="textarea" id="pfText" rows="3" placeholder="例如：对话尽量简洁锋利，避免角色一次性大段解释设定"></textarea></div>
+  `, `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="confirmAddPref()">记住这条</button>`);
+};
+window.confirmAddPref = () => {
+  const text = $('#pfText').value.trim();
+  if (!text) return;
+  state.prefs.unshift({ id: 'p' + Date.now(), scope: $('#pfScope').value, level: $('#pfLevel').value, text, active: true });
+  closeModal(); renderSettings(); toast('已记住新偏好');
+};
+window.togglePref = id => { const p = state.prefs.find(x => x.id === id); if (p) { p.active = !p.active; renderSettings(); } };
+window.deletePref = id => { state.prefs = state.prefs.filter(x => x.id !== id); renderSettings(); toast('已撤销该条偏好'); };
+
+// ==================== GLOBAL RIGHT COMPANION ====================
+function toggleCompanion(force) {
+  state.companionOpen = typeof force === 'boolean' ? force : !state.companionOpen;
+  $('#companionPanel').classList.toggle('collapsed', !state.companionOpen);
+  $('#btnCompanionToggle').classList.toggle('active', state.companionOpen);
+}
+
+function renderCompanion() {
+  const msgs = state.topics[state.topicId] || [];
+  $('#compMsgs').innerHTML = msgs.map((m, idx) => `
+    <div class="msg ${m.role}">
+      <div class="msg-head">
+        <strong>${m.role === 'user' ? '作者' : 'Wren 主编'}</strong>
+        ${m.tag ? `<span class="badge ${m.tagClass || 'accent'}">${m.tag}</span>` : ''}
+      </div>
+      <div style="white-space:pre-line;">${m.text}</div>
+      ${m.proposal ? `
+        <div class="proposal-card">
+          <div class="card-hd" style="margin-bottom:6px;">
+            <strong style="font-size:12px;">修改提案（勾选后采纳）</strong>
+            <span class="badge ${m.proposal.adopted ? 'ok' : 'warn'}">${m.proposal.adopted ? '已采纳' : '待确认'}</span>
+          </div>
+          ${m.proposal.items.map((it, ii) => `
+            <label class="prop-check">
+              <input type="checkbox" ${it.checked ? 'checked' : ''} ${m.proposal.adopted ? 'disabled' : ''} onchange="togglePropItem(${idx},${ii},this.checked)"/>
+              <span>${it.text}</span>
+            </label>
+          `).join('')}
+          <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
+            <button class="btn xs primary" ${m.proposal.adopted ? 'disabled' : ''} onclick="adoptProposal(${idx})">
+              ${m.proposal.adopted ? '已采纳' : '采纳勾选项'}
+            </button>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `).join('');
+  $('#compMsgs').scrollTop = $('#compMsgs').scrollHeight;
+}
+
+window.togglePropItem = (mIdx, iIdx, checked) => { state.topics[state.topicId][mIdx].proposal.items[iIdx].checked = checked; };
+window.adoptProposal = mIdx => {
+  const prop = state.topics[state.topicId][mIdx].proposal;
+  if (!prop || prop.adopted) return;
+  prop.adopted = true;
+  if (prop.id === 'prop_arc2') {
+    state.arcs[1].len = 5;
+    recalcArcs();
+    if (state.space === 'plan') renderPlan();
+  }
+  renderCompanion();
+  toast('已采纳所选提案并同步更新规划');
+};
+
+function sendCompanionMessage(text) {
+  const clean = text.trim();
+  if (!clean) return;
+  const list = state.topics[state.topicId];
+  list.push({ role: 'user', text: clean });
+
+  if (clean.startsWith('记住')) {
+    const rule = clean.replace(/^记住[:：]?\s*/, '');
+    state.prefs.unshift({ id: 'p' + Date.now(), scope: '全局', level: '原则', text: rule, active: true });
+    list.push({ role: 'ai', tag: '已记住', tagClass: 'ok', text: `已记住这条原则：\n「${rule}」\n你可以随时在「文风」页编辑、停用或撤销。`, proposal: null });
+    if (state.space === 'settings') renderSettings();
+  } else if (clean.includes('凶手')) {
+    list.push({
+      role: 'ai', tag: '编辑取舍建议', tagClass: 'warn',
+      text: '第一章直接看清凶手能立刻给读者强爽感，但代价是宗门调查线容易提前泄气。\n\n两个可行走法：\n1. 只留凶手行礼的青铜指环手势（保悬疑）；\n2. 照你看清凶手，但章末让“已经死掉的死者”活生生走来叫出主角名字（把悬念升级为死者为何还活着）。\n\n你更倾向哪一条？',
+      proposal: null
+    });
+  } else if (clean.includes('推演') || clean.includes('改纲') || clean.includes('拖') || clean.includes('单元')) {
+    list.push({
+      role: 'ai', tag: '改纲影响推演', tagClass: 'accent',
+      text: '我核对了近期剧情单元与伏笔：把单元二压紧凑后，寒潭试炼节奏会提速，建议把伏笔 #07 的回收点同步前移。请勾选要采纳的联动调整：',
+      proposal: {
+        id: 'prop_' + Date.now(), adopted: false,
+        items: [
+          { id: 'a', checked: true, text: '单元二预计章数压缩为 5 章，后续单元自动顺延' },
+          { id: 'b', checked: true, text: '伏笔 #07 回收前移至第 145 章' }
+        ]
+      }
+    });
+  } else {
+    list.push({
+      role: 'ai', tag: '主编建议', tagClass: 'accent',
+      text: `收到。结合当前正在看的内容和已固定参考（${state.pinnedRefs.join('、') || '无'}），建议先稳住这一段的读者期待，避免一次抛太多新设定。如果要直接出修改提案或试写一段，告诉我即可。`,
+      proposal: null
+    });
+  }
+  renderCompanion();
+}
+
+// ==================== MODALS ====================
+function openPinRefModal() {
+  const candidates = ['沈砚', '裴清霜', '周怀安', '赤阳散', '听雪剑', '伏笔 #07', '第 141 章'];
+  openModal('选择要固定参考的设定', `
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      ${candidates.map(c => `
+        <label class="card" style="padding:8px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+          <input type="checkbox" value="${c}" ${state.pinnedRefs.includes(c) ? 'checked' : ''} class="pin-cb"/> ${c}
+        </label>
+      `).join('')}
+    </div>
+  `, `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="savePinnedRefs()">确定</button>`);
+}
+window.savePinnedRefs = () => {
+  state.pinnedRefs = $$('.pin-cb:checked').map(el => el.value);
+  closeModal(); updateContextBar(); toast('已更新当前讨论的参考资料');
+};
+
+function openImportModal() {
+  openModal('导入百万字老书 · 快速接续', `
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <span class="badge ok">第一步：本地导入全文（免费）</span>
+      <span class="badge accent">第二步：按需整理设定（先看预估费用）</span>
+    </div>
+    <div class="card" style="background:var(--bg-paper);margin-bottom:14px;">
+      <div class="card-hd" style="margin-bottom:4px;"><strong>已扫描本地书稿：长夜斩星录_全本.txt</strong><span class="badge ok">108 万字 · 312 章</span></div>
+      <div class="sub" style="font-size:12px;">1.4 秒完成卷章自动切分，全书已可随时阅读和搜索（不消耗任何额度）。</div>
+      <div style="margin-top:8px;display:flex;align-items:center;gap:8px;">
+        <span style="font-size:12px;">准备从哪一章接着写：</span>
+        <select class="select" style="width:200px;padding:4px 8px;">
+          <option>第 312 章（最新已写完）</option>
+          <option>第 280 章（回退重开）</option>
+        </select>
+      </div>
+    </div>
+    <div style="font-weight:600;margin-bottom:8px;">选择整理设定方式（提前看清预估费用）</div>
+    <label class="card" style="display:block;margin-bottom:10px;cursor:pointer;border-color:var(--accent);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span><input type="radio" name="impMode" checked/> <strong>快速接续模式（默认推荐）</strong></span>
+        <span class="badge ok">预估 ¥3.60</span>
+      </div>
+      <div class="sub" style="font-size:12px;margin-top:5px;">先快速整理全书 312 章剧情摘要，重点细读<strong>最近 25 章</strong>的人物状态与未回收伏笔，3 分钟即可接着写第 313 章；更早的旧细节写到时再随时回查。</div>
+    </label>
+    <label class="card" style="display:block;margin-bottom:12px;cursor:pointer;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span><input type="radio" name="impMode"/> <strong>全书深度建档（可选 · 可设费用上限）</strong></span>
+        <span class="badge warn">预估 ¥24.80</span>
+      </div>
+      <div class="sub" style="font-size:12px;margin-top:5px;">按卷倒序逐批细读全书 312 章，支持随时暂停、断流续传且不重复扣费。</div>
+    </label>
+    <div id="importProgressWrap" style="display:none;margin-top:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;">
+        <span id="importProgText">正在整理全书摘要与最近 25 章人物伏笔…</span>
+        <strong id="importProgPct">0%</strong>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="importProgFill" style="width:0%"></div></div>
+    </div>
+  `, `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" id="btnRunImport" onclick="runImportSim()">确认费用并开始整理</button>`);
+}
+
+window.runImportSim = () => {
+  $('#importProgressWrap').style.display = 'block';
+  $('#btnRunImport').disabled = true;
+  let pct = 0;
+  const iv = setInterval(() => {
+    pct += 25;
+    $('#importProgPct').textContent = pct + '%';
+    $('#importProgFill').style.width = pct + '%';
+    if (pct >= 100) {
+      clearInterval(iv);
+      $('#importProgText').textContent = '整理完成！已提取 14 个核心人物与 6 条活跃伏笔待核对。';
+      setTimeout(() => {
+        closeModal();
+        switchSpace('world');
+        toast('老书导入与设定整理完成，已进入「世界」空间核对');
+      }, 500);
+    }
+  }, 280);
+};
+
+window.openNewBookModal = ideaId => {
+  const idea = ideaId ? state.ideas.find(x => x.id === ideaId) : null;
+  openModal('新建作品', `
+    <div style="margin-bottom:10px;"><div class="muted" style="font-size:12px;margin-bottom:4px;">作品名称</div><input class="input" id="nbTitle" value="${idea ? '《青玄收尸人》' : ''}" placeholder="输入暂定书名，留空则为《未命名作品》"/></div>
+    <div style="margin-bottom:10px;"><div class="muted" style="font-size:12px;margin-bottom:4px;">题材标签</div><input class="input" id="nbGenre" value="古典仙侠 · 悬疑"/></div>
+    <div style="margin-bottom:10px;"><div class="muted" style="font-size:12px;margin-bottom:4px;">核心创意</div><textarea class="textarea" id="nbPitch" rows="3">${idea ? idea.text : ''}</textarea></div>
+  `, `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="confirmNewBook()">确认开书</button>`);
+};
+window.confirmNewBook = () => {
+  const raw = $('#nbTitle').value.trim();
+  const title = raw ? (raw.startsWith('《') ? raw : `《${raw}》`) : '《未命名作品》';
+  const id = 'book_' + Date.now();
+  state.books.unshift({
+    id, title, genre: $('#nbGenre').value.trim() || '长篇连载',
+    chapters: 1, words: '0 字', updated: '刚刚',
+    lastHook: $('#nbPitch').value.trim() || '全新作品，准备写第一章。',
+    nextStep: '去规划页试写开头，或直接进入第一章手写'
+  });
+  state.bookId = id;
+  renderBookSelect();
+  closeModal();
+  state.planTab = 'trial';
+  switchSpace('plan');
+  toast(`已创建作品 ${title}`);
+};
+
+function openAddIdeaModal() {
+  openModal('记一条灵感', `
+    <div style="margin-bottom:10px;"><div class="muted" style="font-size:12px;margin-bottom:4px;">标签</div><input class="input" id="idTag" value="剧情点子"/></div>
+    <div><div class="muted" style="font-size:12px;margin-bottom:4px;">灵感内容</div><textarea class="textarea" id="idText" rows="3" placeholder="随手记下一句脑洞、反转或人物设定…"></textarea></div>
+  `, `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="confirmAddIdea()">保存灵感</button>`);
+}
+window.confirmAddIdea = () => {
+  const text = $('#idText').value.trim();
+  if (!text) return;
+  state.ideas.unshift({ id: 'i' + Date.now(), tag: $('#idTag').value.trim() || '灵感', text });
+  closeModal(); renderHome(); toast('已收藏到灵感便签');
+};
+
+function openHistoryModal() {
+  openModal('历史版本与回退', `
+    <div class="muted" style="font-size:12px;margin-bottom:12px;">回到旧版本不会删掉你之后的文字，系统会保留全部历史记录，并让过时的修改建议自动失效。</div>
+    <div class="pref-item">
+      <div><strong>版本 #${state.versionNo} · 第 141 章定稿</strong><div class="muted" style="font-size:11.5px;">正文 + 裴清霜赠药状态 + 伏笔 #07 已同步保存</div></div>
+      <span class="badge ok">当前基线</span>
+    </div>
+    <div class="pref-item">
+      <div><strong>版本 #140 · 第 140 章定稿</strong><div class="muted" style="font-size:11.5px;">正文 + 寒潭异动编年史 + 失踪弟子伏笔</div></div>
+      <button class="btn xs warn" onclick="openChapter(140);closeModal();toast('已打开第 140 章定稿版本查看')">查看此版本</button>
+    </div>
+  `, `<button class="btn primary" onclick="closeModal()">关闭</button>`);
+}
+
+// ==================== WIRE EVENTS ====================
+$$('.rail-btn').forEach(b => b.onclick = () => switchSpace(b.dataset.space));
+$$('[data-plan-tab]').forEach(b => b.onclick = () => { state.planTab = b.dataset.planTab; renderPlan(); updateContextBar(); });
+$$('[data-world-cat]').forEach(b => b.onclick = () => { state.worldCat = b.dataset.worldCat; renderWorld(); });
+$$('.dock-tab').forEach(t => t.onclick = () => { state.dockTab = t.dataset.dock; renderDock(); });
+
+$('#btnBrand').onclick = () => switchSpace('home');
+$('#bookSelect').onchange = e => enterBook(e.target.value, state.space);
+$('#btnSplitToggle').onclick = () => {
+  if (state.space !== 'write') switchSpace('write');
+  state.splitOpen = !state.splitOpen;
+  renderRefSplit();
+};
+$('#btnCloseSplit').onclick = () => { state.splitOpen = false; renderRefSplit(); };
+$('#refSourceSelect').onchange = renderRefSplit;
+
+$('#btnCompanionToggle').onclick = () => toggleCompanion();
+$('#btnHideCompanion').onclick = () => toggleCompanion(false);
+$('#btnTheme').onclick = () => {
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = state.theme === 'dark' ? 'dark' : '';
+};
+$('#btnHistory').onclick = openHistoryModal;
+$('#btnModalClose').onclick = closeModal;
+$('#modalMask').onclick = e => { if (e.target.id === 'modalMask') closeModal(); };
+
+$('#btnOpenImport').onclick = openImportModal;
+$('#btnOpenNewBook').onclick = () => openNewBookModal();
+$('#btnAddIdea').onclick = openAddIdeaModal;
+$('#btnHomeAsk').onclick = () => {
+  const val = $('#homeIdeaInput').value.trim();
+  if (!val) return;
+  toggleCompanion(true);
+  state.topicId = 't3';
+  $('#topicSelect').value = 't3';
+  sendCompanionMessage(val);
+  $('#homeIdeaInput').value = '';
+};
+$$('[data-home-prompt]').forEach(c => c.onclick = () => {
+  $('#homeIdeaInput').value = c.dataset.homePrompt;
+  $('#btnHomeAsk').click();
+});
+
+$('#tocSearch').oninput = e => renderToc(e.target.value);
+$('#btnNewChapter').onclick = () => {
+  const nextId = Math.max(...Object.keys(state.chapters).map(Number)) + 1;
+  state.chapters[nextId] = {
+    vol: '第三卷 · 霜落青玄', title: `第 ${nextId} 章 · 未命名新章`, status: '草稿',
+    versionOrder: ['v1'], versionLabels: { v1: '当前草稿' }, versions: { v1: ['在这里开始写新的一章…'] }
+  };
+  state.targetChId = nextId;
+  state.activeChId = nextId;
+  state.draftVer = 'v1';
+  renderWrite();
+  updateContextBar();
+  toast(`已新建第 ${nextId} 章`);
+};
+$('#btnReturnTarget').onclick = () => openChapter(state.targetChId);
+
+$('#btnFooterCommit').onclick = () => {
+  if (state.space !== 'write') switchSpace('write');
+  state.dockTab = 'review';
+  renderDock();
+  const n = state.reviews.filter(r => r.type === 'fact' && r.status === 'pending').length;
+  if (n === 0) commitChapter();
+  else toast(`还有 ${n} 项高风险核对未处理，已在右栏展开`);
+};
+
+$('#topicSelect').onchange = e => { state.topicId = e.target.value; renderCompanion(); };
+$('#btnNewTopic').onclick = () => {
+  const id = 't_' + Date.now();
+  state.topics[id] = [{ role: 'ai', tag: '新主题', tagClass: 'accent', text: '已开启新讨论主题，你想先聊哪一段剧情或设定？', proposal: null }];
+  const opt = document.createElement('option');
+  opt.value = id; opt.textContent = '新讨论 · ' + new Date().toLocaleTimeString().slice(0, 5);
+  $('#topicSelect').appendChild(opt);
+  $('#topicSelect').value = id;
+  state.topicId = id;
+  renderCompanion();
+};
+$('#btnPinRef').onclick = openPinRefModal;
+$('#btnSaveLastIdea').onclick = () => {
+  const msgs = state.topics[state.topicId] || [];
+  const lastAi = [...msgs].reverse().find(m => m.role === 'ai');
+  if (!lastAi) return;
+  state.ideas.unshift({ id: 'i' + Date.now(), tag: '对话收藏', text: lastAi.text.slice(0, 90) + (lastAi.text.length > 90 ? '…' : '') });
+  if (state.space === 'home') renderHome();
+  toast('已把主编最新建议收藏到首页灵感便签');
+};
+$('#btnCompSend').onclick = () => { sendCompanionMessage($('#compInput').value); $('#compInput').value = ''; };
+$('#compInput').onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#btnCompSend').click(); }
+};
+
+// ==================== INIT ====================
+renderBookSelect();
+renderWrite();
+renderCompanion();
+updateContextBar();
+</script>
+</body>
+</html>
