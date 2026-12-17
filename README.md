@@ -4,6 +4,8 @@ Wren 是面向百万字日更连载的纯 Rust 原生桌面写作工作台。作
 
 当前为 Phase 0 工程底座。产品行为与后续里程碑见 [v1 基线](specs/000-v1-baseline/spec.md)。首项技术验证见 [M0 规格草案](specs/001-m0-native-ui-poc/spec.md)。
 
+[协同创作与长篇连载需求草案](specs/002-collaborative-writing/spec.md) 涵盖资深主编协作、长篇规划、作者记忆与多创作身份，待团队评审。
+
 ## 工作区
 
 | Crate | 职责 |
