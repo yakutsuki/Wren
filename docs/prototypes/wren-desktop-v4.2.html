@@ -1,0 +1,3493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2324594b'/%3E%3Cpath d='M6 10l5 13 5-12 5 12 5-13' fill='none' stroke='%23fbfaf5' stroke-width='2'/%3E%3C/svg%3E" />
+<title>Wren v4.2 · AI 协同长篇创作桌面工作台</title>
+<style>
+  :root {
+    --bg-win: #f7f6f1;
+    --bg-rail: #e8eee9;
+    --bg-bar: #f0f3ee;
+    --bg-paper: #fbfaf5;
+    --bg-card: #ffffff;
+    --bg-muted: #e7eae3;
+    --bg-hover: rgba(44, 88, 75, 0.08);
+    --text-main: #202d28;
+    --text-sub: #495852;
+    --text-muted: #63706a;
+    --border: #dce1d9;
+    --border-strong: #b9c5bc;
+    --accent: #24594b;
+    --accent-soft: rgba(44, 88, 75, 0.12);
+    --accent-fg: #ffffff;
+    --warn: #915412;
+    --warn-soft: rgba(180, 105, 24, 0.12);
+    --danger: #b54035;
+    --danger-soft: rgba(181, 64, 53, 0.11);
+    --ok: #296b47;
+    --ok-soft: rgba(41, 107, 71, 0.12);
+    --info: #2d5d86;
+    --info-soft: rgba(45, 93, 134, 0.12);
+    --del-bg: rgba(181, 64, 53, 0.13);
+    --del-fg: #8c2a21;
+    --add-bg: rgba(41, 107, 71, 0.13);
+    --add-fg: #1b4f33;
+    --float-bg: #232625;
+    --float-fg: #f4f2ec;
+    --shadow-sm: 0 1px 2px rgba(25, 22, 18, 0.05);
+    --shadow-md: 0 10px 28px rgba(25, 22, 18, 0.13);
+    --shadow-lg: 0 20px 54px rgba(25, 22, 18, 0.22);
+    --font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-prose: "Songti SC", "Source Han Serif SC", "Noto Serif SC", "STSong", Georgia, serif;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg-win: #171d1b;
+    --bg-rail: #19221f;
+    --bg-bar: #202925;
+    --bg-paper: #222824;
+    --bg-card: #29302c;
+    --bg-muted: #333e38;
+    --bg-hover: rgba(108, 173, 151, 0.11);
+    --text-main: #e6e4de;
+    --text-sub: #c0cac3;
+    --text-muted: #a3b1a9;
+    --border: #38423c;
+    --border-strong: #52635a;
+    --accent: #93d0b7;
+    --accent-soft: rgba(108, 173, 151, 0.17);
+    --accent-fg: #0e1412;
+    --warn: #e2a24f;
+    --warn-soft: rgba(226, 162, 79, 0.16);
+    --danger: #fa9989;
+    --danger-soft: rgba(226, 109, 97, 0.16);
+    --ok: #5bb381;
+    --ok-soft: rgba(91, 179, 129, 0.16);
+    --info: #6ea8dc;
+    --info-soft: rgba(110, 168, 220, 0.16);
+    --del-bg: rgba(226, 109, 97, 0.18);
+    --del-fg: #f4aaa2;
+    --add-bg: rgba(91, 179, 129, 0.18);
+    --add-fg: #9ce0b8;
+    --float-bg: #2a2f34;
+    --float-fg: #f2f0ea;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
+    --shadow-lg: 0 20px 54px rgba(0, 0, 0, 0.6);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg-win); color: var(--text-main);
+    font-family: var(--font-ui); font-size: 13px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+  }
+  button, input, textarea, select { font-family: inherit; font-size: inherit; color: inherit; }
+  button { border: none; background: transparent; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .window-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+
+  /* Titlebar */
+  .titlebar {
+    height: 46px; flex-shrink: 0;
+    background: var(--bg-win); border-bottom: 1px solid var(--border);
+    display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center;
+    padding: 0 12px; user-select: none; z-index: 40;
+  }
+  .tb-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tb-center { min-width: 0; justify-content: center; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-sub); }
+  .tb-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+
+  .traffic-lights { display: flex; align-items: center; gap: 7px; margin-right: 4px; }
+  .tl-dot { width: 11px; height: 11px; border-radius: 99px; border: 0.5px solid rgba(0,0,0,0.14); }
+  .tl-red { background: #ff5f57; } .tl-yellow { background: #febc2e; } .tl-green { background: #28c840; }
+
+  .tb-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 500;
+    color: var(--text-sub); transition: background 0.14s ease;
+  }
+  .tb-pill:hover { background: var(--bg-hover); color: var(--text-main); }
+  .tb-pill.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .tb-pill.warn { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 7px; border-radius: 5px; white-space: nowrap; flex-shrink: 0; font-size: 12px; font-weight: 600;
+    background: var(--bg-muted); color: var(--text-sub);
+  }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.danger { background: var(--danger-soft); color: var(--danger); }
+  .badge.info { background: var(--info-soft); color: var(--info); }
+
+  /* Body */
+  .ide-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+
+  /* Activity Rail */
+  .activity-rail {
+    width: 68px; flex-shrink: 0; overflow-y: auto; scrollbar-width: thin;
+    background: var(--bg-rail); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 12px 0; gap: 5px; z-index: 30;
+  }
+  .rail-divider { width: 26px; height: 1px; background: var(--border); margin: 6px 0; }
+  .rail-btn {
+    width: 50px; height: clamp(44px, 6.7vh, 54px); flex-shrink: 0; padding: 0; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; line-height: 1.2;
+    color: var(--text-sub); position: relative; transition: all 0.14s ease;
+    font-size: 12px;
+  }
+  .rail-btn svg { width: 20px; height: 20px; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+  .rail-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-main); }
+  .rail-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .rail-btn.active::before {
+    content: ""; position: absolute; left: -9px; top: 8px; bottom: 8px;
+    width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+  }
+  .rail-btn .dot-alert {
+    position: absolute; top: 5px; right: 6px; width: 7px; height: 7px;
+    border-radius: 99px; background: var(--warn);
+  }
+  .rail-spacer { flex: 1; }
+  @media (max-height: 620px) {
+    .activity-rail { gap: 2px; padding: 6px 0; }
+    .rail-btn { height: 42px; gap: 2px; }
+  }
+
+  /* Main Area */
+  .workspace { flex: 1; min-width: 0; min-height: 0; display: flex; overflow: hidden; position: relative; }
+  .view-pane { display: none; flex: 1; min-width: 0; min-height: 0; }
+  .view-pane.active { display: flex; }
+
+  /* Shared UI Components */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 500;
+    border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main);
+    transition: all 0.14s ease; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--bg-hover); }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .btn.primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); filter: brightness(1.08); }
+  .btn.soft { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .btn.soft:hover:not(:disabled) { filter: brightness(0.96); }
+  .btn.warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(180, 105, 24, 0.25); }
+  .btn.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(181, 64, 53, 0.25); }
+  .btn.ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(41, 107, 71, 0.25); }
+  .btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+  .btn.xs { padding: 2px 7px; font-size: 12px; border-radius: 5px; }
+
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; box-shadow: var(--shadow-sm);
+  }
+  .card-title { font-size: 13.5px; font-weight: 600; margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .muted { color: var(--text-muted); }
+  .sub { color: var(--text-sub); }
+  .input, .textarea, .select {
+    width: 100%; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--bg-paper); padding: 7px 10px; outline: none; font-size: 12.5px;
+  }
+  .input:focus, .textarea:focus, .select:focus { border-color: var(--accent); }
+  .textarea { resize: vertical; line-height: 1.6; }
+
+  .scroll-y { overflow-y: auto; min-height: 0; }
+  .scroll-y::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scroll-y::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+  :is(button, select, input, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
+  .tb-pill { white-space: nowrap; min-height: 28px; }
+  #btnTopHome { font: bold 21px Georgia, serif; letter-spacing: -.6px; color: var(--accent); }
+  #topCenterStatus { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .persona-switcher { display: flex; align-items: center; gap: 4px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--text-sub); }
+  .persona-switcher select { background: transparent; border: 0; font-weight: 600; cursor: pointer; padding: 3px; }
+  .persona-switcher:hover { color: var(--accent); }
+  .persona-switcher option { background: var(--bg-card); }
+  .tb-right .tool { font-weight: 400; color: var(--text-muted); padding: 3px 6px; }
+  .tool:hover { color: var(--text-main); }
+  .tool-group { display: flex; gap: 3px; border-right: 1px solid var(--border); padding-right: 9px; margin-left: 5px; }
+  .icon { width: 16px; height: 16px; vertical-align: middle; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* HOME VIEW */
+  .home-shell { flex: 1; min-width: 0; background: var(--bg-paper); overflow-y: auto; }
+  .home-main { flex: 1; min-width: 0; overflow-y: auto; padding: 28px 36px 40px; max-width: 1080px; margin: 0 auto; width: 100%; }
+  .home-shell .home-main { padding-top: 0; overflow: visible; }
+  .home-header { height: clamp(110px, 16vh, 162px); position: relative; display: flex; align-items: center; }
+  .home-header h1 { margin: 0; font: 700 31px/1.4 var(--font-prose); letter-spacing: .045em; }
+  .landscape { position: absolute; bottom: 0; right: 0; width: auto; max-width: 56%; height: auto; max-height: 94%; pointer-events: none; mask-image: linear-gradient(to right, transparent, black 23%, black 88%, transparent); }
+  .composer-box {
+    background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 14px;
+    padding: 17px 19px 13px; box-shadow: 0 5px 16px rgba(35,57,45,.05), var(--shadow-sm);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .composer-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .composer-box textarea {
+    display: block; width: 100%; border: none; background: transparent; outline: none; padding: 0;
+    resize: none; height: clamp(58px, 8.6vh, 92px); font-size: 16px; line-height: 1.75; caret-color: var(--accent);
+  }
+  .composer-actions, .section-head, .idea-meta, .recent-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .composer-actions { flex-wrap: wrap; padding-top: 11px; border-top: 1px solid var(--border); }
+  .composer-actions .primary { padding: 9px 18px; gap: 10px; font-size: 14px; }
+  .text-action {
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    padding: 5px 3px; margin: 0; border-radius: 5px; font-size: 13px; color: var(--accent);
+  }
+  .text-action:hover, .recent-row:hover { background: var(--bg-hover); }
+  .composer-actions .flex-row { gap: 22px; }
+  .composer-actions .text-action { color: var(--text-sub); }
+  .composer-actions .text-action:hover { color: var(--accent); }
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); gap: clamp(34px, 5vw, 72px); margin-top: 32px; }
+  .home-grid, .home-thread { overflow-wrap: anywhere; }
+  .section-head { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .section-head h2 { font: 700 19px/1.45 var(--font-prose); letter-spacing: .06em; margin: 0; }
+  .section-head small { font: 400 12px var(--font-ui); letter-spacing: normal; color: var(--text-muted); }
+  .home-thread { margin-top: 24px; }
+  .home-thread .chat-feed { padding: 16px 0; max-height: 52vh; overflow-y: auto; }
+  .resume-item { display: flex; align-items: center; gap: 18px; padding: 22px 0; }
+  .resume-item + .resume-item, .idea-item + .idea-item, .recent-row + .recent-row { border-top: 1px solid var(--border); }
+  .resume-book { display: flex; flex: 1; min-width: 0; align-items: center; gap: 20px; text-align: left; padding: 0; }
+  .resume-book:hover strong { color: var(--accent); }
+  .book-cover {
+    position: relative; flex: none; width: 78px; height: 111px; overflow: hidden; border-radius: 2px 5px 5px 2px;
+    background: linear-gradient(90deg,#142f29,transparent 5%,#ffffff24 7%,#091f1b80 9%,transparent 11%),
+      radial-gradient(circle at 32% 55%,#e1c68f 0 6px, transparent 6.5px), linear-gradient(145deg,#365e50,#1d4139 65%,#152f2c);
+    box-shadow: inset 0 0 0 1px #0002, 1px 3px 0 -1px #d7d2bd, 1px 4px 0 -1px #1d4139, 2px 6px 9px #0b241e23;
+  }
+  .book-cover span {
+    position: absolute; top: 10px; right: 10px; color: #f7edd2; writing-mode: vertical-rl;
+    font: 600 13px/1.25 var(--font-prose); letter-spacing: 2px; max-height: 84px; white-space: nowrap; overflow: hidden;
+  }
+  .book-cover::before, .book-cover::after {
+    content: ""; position: absolute; bottom: 0; left: 8px; width: calc(100% - 8px); height: 36%;
+    background: #aebdaa66; clip-path: polygon(0 20%,16% 46%,25% 39%,41% 64%,65% 42%,100% 68%,100% 100%,0 100%);
+  }
+  .book-cover::after { transform: scaleX(-1); background: #122f2c; bottom: -10px; }
+  .book-info { display: grid; gap: 8px; font-size: 14px; color: var(--text-sub); }
+  .book-info strong { font: 700 22px/1.4 var(--font-prose); color: var(--text-main); letter-spacing: .04em; }
+  .book-info small, .recent-row small, .idea-meta { color: var(--text-muted); font-size: 12px; }
+  .book-actions { display: grid; justify-items: center; gap: 6px; }
+  .book-actions .btn { background: transparent; color: var(--accent); border-color: var(--border-strong); }
+  .recent-head { margin-top: 18px; }
+  .recent-row { width: 100%; text-align: left; padding: 15px 0; font-size: 14px; }
+  .recent-row small, .idea-meta time { white-space: nowrap; }
+  .recent-row[aria-current=true] { color: var(--accent); }
+  .recent-row > span { display: flex; align-items: center; gap: 9px; }
+  .idea-search { display: flex; align-items: center; gap: 8px; padding: 0 10px; margin: 14px 0 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted); }
+  .idea-search input { width: 100%; min-width: 0; border: 0; background: transparent; padding: 8px 0; color: var(--text-main); outline: none; }
+  .idea-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .tag-chip { font-size: 12px; color: var(--text-muted); padding: 3px 5px; border-radius: 4px; }
+  button.tag-chip:hover { color: var(--accent); background: var(--bg-hover); }
+  .tag-chip.active { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .idea-item { padding: 14px 0; line-height: 1.75; font-size: 14px; }
+  .idea-meta { margin-top: 6px; }
+  .idea-actions { display: flex; gap: 22px; margin-top: 4px; }
+  .idea-actions .text-action { padding-block: 3px; }
+  @media (max-height: 760px) {
+    .home-header { height: 100px; }
+    .home-grid { margin-top: 22px; }
+    .idea-item { padding-block: 10px; }
+    .composer-box textarea { height: 54px; }
+  }
+  @media (max-width: 970px) {
+    .home-main { padding-inline: 22px; }
+    .home-grid { gap: 28px; }
+    .resume-book { gap: 12px; }
+    .book-cover { width: 62px; height: 100px; }
+    .resume-item { gap: 8px; }
+    .tb-right { gap: 2px; }
+  }
+  @media (max-width: 820px) {
+    .home-grid { grid-template-columns: minmax(0, 1fr); }
+    .landscape { width: 43%; }
+    .home-header h1 { font-size: 28px; }
+  }
+
+  /* CHAT THREAD (Home & Book Discussions & Side Assistant) */
+  .chat-feed { display: flex; flex-direction: column; gap: 12px; }
+  .msg { display: flex; flex-direction: column; gap: 6px; }
+  .msg.user { align-items: flex-end; }
+  .msg-bubble {
+    max-width: 92%; padding: 10px 13px; border-radius: 11px; font-size: 12.8px; line-height: 1.65;
+  }
+  .msg.user .msg-bubble { background: var(--accent); color: var(--accent-fg); border-bottom-right-radius: 3px; }
+  .msg.ai .msg-bubble { background: var(--bg-card); border: 1px solid var(--border); border-bottom-left-radius: 3px; }
+  .msg-meta { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+  .dir-option {
+    margin-top: 8px; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg-paper);
+  }
+  .dir-option.rec { border-color: var(--accent); background: var(--accent-soft); }
+
+  /* 3-COLUMN WORKBENCH */
+  .col-left {
+    width: 240px; flex-shrink: 0; background: var(--bg-bar);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0;
+  }
+  .col-center {
+    flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg-paper);
+  }
+  .col-right {
+    width: 340px; flex-shrink: 0; background: var(--bg-bar);
+    border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0;
+  }
+  .col-right.collapsed { width: 0; border-left: none; overflow: hidden; }
+  .col-left.collapsed { width: 0; border-right: none; overflow: hidden; }
+
+  .pane-header {
+    height: 40px; flex-shrink: 0; padding: 0 12px;
+    border-bottom: 1px solid var(--border); background: var(--bg-bar);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.5px; font-weight: 600;
+  }
+
+  .nav-row {
+    width: 100%; text-align: left; padding: 7px 10px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 12.5px; color: var(--text-sub); margin-bottom: 2px;
+  }
+  .nav-row:hover { background: var(--bg-hover); color: var(--text-main); }
+  .nav-row.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  /* PLANNING / CONCEIVE */
+  .plan-doc { flex: 1; overflow-y: auto; padding: 22px 28px 40px; max-width: 820px; width: 100%; margin: 0 auto; }
+  .arc-card { padding: 22px 4px; border-top: 1px solid var(--border); cursor: grab; }
+  .arc-card:hover { background: var(--bg-hover); }
+  .arc-card.dragging { opacity: .5; }
+  .arc-card.conflict { border-color: var(--danger); }
+  .arc-card.conflict strong, .arc-conflict { color: var(--danger); }
+  .arc-heading { display: flex; align-items: center; gap: 12px; }
+  .arc-heading strong { font: 700 19px/1.5 var(--font-prose); }
+  .arc-heading::before {
+    content: ""; width: 10px; height: 18px; flex: none;
+    background: radial-gradient(circle, var(--text-muted) 1px, transparent 1.5px) 0 0 / 5px 6px;
+  }
+  .arc-span { margin-left: auto; display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .arc-span button { width: 26px; height: 26px; padding: 0; font-size: 16px; }
+  .arc-core { margin: 7px 0 10px 22px; font-size: 14px; color: var(--text-sub); }
+  .arc-range { margin-left: 22px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .plan-title { font: 700 23px/1.4 var(--font-prose); margin: 6px 0 18px; }
+  .plan-note { margin: 0 0 20px; color: var(--text-sub); line-height: 1.8; }
+  #view-conceive .nav-row .badge { background: transparent; color: var(--text-muted); font-weight: 400; padding-inline: 0; }
+
+  #view-conceive .col-left, #view-write .col-left { width: clamp(192px,18vw,244px); }
+
+  /* WRITING STAGE & PROSE */
+
+  #view-write .col-left .nav-row { display: grid; gap: 4px; text-align: left; padding: 10px; }
+  .chapter-state { white-space: nowrap; color: var(--text-muted); font-size: 12px; font-weight: 400; }
+  .nav-row.active .chapter-state { color: var(--accent); }
+  .pinned { padding: 14px; border-top: 1px solid var(--border); }
+  .pinned .flex-between { margin-block: 7px 18px; }
+  .stage-bar { border-bottom: 1px solid var(--border); background: var(--bg-paper); padding: 12px 20px; flex: none; }
+  .stage-steps { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .stage-step { color: var(--text-muted); white-space: nowrap; }
+  .stage-step.current { color: var(--accent); font-weight: 600; }
+  .stage-step.current::before { content: ""; display: inline-block; width: 6px; height: 6px; background: currentColor; border-radius: 50%; vertical-align: 2px; margin-right: 6px; }
+  .stage-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .stage-tools .select { width: auto; max-width: min(32%, 180px); padding: 5px 6px; text-overflow: ellipsis; }
+  .stage-tools .btn:last-child { margin-left: auto; }
+  .stage-tools .btn { min-height: 29px; }
+  .stage-tools .review-link { color: var(--danger); border-color: var(--border); }
+  .paper-wrap { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+  .paper-scroll { flex: 1; min-width: 0; overflow-y: auto; padding: 32px clamp(22px,3.3vw,54px) 68px; }
+  .paper-sheet { max-width: 680px; margin: 0 auto; }
+  .paper-title {
+    font: 700 24px/1.45 var(--font-prose); margin: 0 0 24px;
+    color: var(--text-main); letter-spacing: .03em;
+  }
+  .prose-editor {
+    font: 18px/1.85 var(--font-prose); color: var(--text-main);
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  .prose-p { margin: 0 0 14px; text-indent: 2em; border-radius: 3px; }
+  .prose-p[contenteditable="true"] { white-space: pre-wrap; caret-color: var(--accent); }
+  .prose-p:focus { outline: 1px solid var(--border-strong); outline-offset: 5px; }
+  .prose-p.highlight { background: var(--warn-soft); outline: 1px dashed var(--warn); }
+  .prose-p.readonly { color: var(--text-sub); }
+  #view-write:has(.split-ref) > aside { display: none; }
+  .split-ref {
+    width: clamp(300px, 33%, 420px); border-left: 1px solid var(--border); background: var(--bg-bar);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .split-ref .card { border: none; box-shadow: none; background: transparent; padding: 8px 4px 16px; }
+  .split-ref .text-xs { font-size: 14px; line-height: 1.8; }
+  .status-footer {
+    min-height: 36px; flex: none; padding: 6px 16px; border-top: 1px solid var(--border); background: var(--bg-win);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;
+    font-size: 12px; color: var(--text-sub); font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 1130px) {
+    .paper-scroll { padding-inline: 22px; }
+    .stage-bar { padding: 10px 12px; }
+    .stage-tools { gap: 6px; }
+    .stage-tools .select { max-width: 114px; }
+    .stage-tools .btn { padding-inline: 6px; }
+    .plan-doc { padding-inline: 18px; }
+  }
+  @media (max-width: 940px) {
+    #view-write .col-left, #view-conceive .col-left { width: 168px; }
+
+    .stage-steps { gap: 6px; }
+    .paper-scroll { padding-inline: 16px; }
+    .titlebar { padding-inline: 8px; }
+    .tb-pill { padding-inline: 4px; }
+    .paper-wrap:has(.split-ref) { flex-direction: column; }
+    .split-ref { width: 100%; height: 35%; border-top: 1px solid var(--border); border-left: 0; }
+  }
+
+  /* REVIEW */
+  #view-discuss .col-center .pane-header { height: auto; min-height: 42px; padding-block: 10px; flex-wrap: wrap; }
+  #view-discuss .nav-row > span:first-child { white-space: normal; overflow-wrap: anywhere; }
+  @media (max-width: 1130px) {
+    #view-discuss .col-left { width: 195px; }
+    #view-discuss .col-right { width: 268px; }
+    .pinned { padding-inline: 10px; }
+  }
+  .review-tabs { display: flex; gap: 18px; }
+  .review-tabs button { color: var(--text-sub); padding: 10px 0; }
+  .review-tabs button.active { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
+  .review-card { overflow-wrap: anywhere; padding: 16px 0; font-size: 13px; line-height: 1.65; }
+  .review-card:first-child { padding-top: 2px; }
+  .review-card + .review-card { border-top: 1px solid var(--border-strong); }
+  .review-risk { color: var(--text-sub); font-weight: 600; }
+  .review-card.high .review-risk { color: var(--danger); }
+  .review-card.high .review-risk::before { content: ""; display: inline-block; width: 3px; height: 12px; background: currentColor; vertical-align: -1px; margin-right: 6px; }
+  .review-card.resolved .review-risk, .review-card.resolved .review-state { color: var(--ok); }
+  .review-card h3 { font-weight: 600; font-size: 14px; margin: 6px 0; }
+  .evidence-quote {
+    margin: 8px 0; padding: 7px 10px; background: var(--bg-paper); border-left: 2px solid var(--border-strong);
+    font: 14px/1.65 var(--font-prose); color: var(--text-main);
+  }
+  .review-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .review-actions button { flex: 1; min-height: 28px; }
+  .review-actions button:last-child { flex: 1.6; color: var(--accent); }
+  .review-actions button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+  .review-actions button:hover { border-color: var(--accent); }
+
+  /* PROPOSAL BOX */
+  .proposal-card {
+    background: var(--bg-card); border: 1px solid var(--accent);
+    border-radius: 10px; padding: 12px; margin: 10px 0;
+  }
+  .prop-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 7px 8px; border-radius: 6px; background: var(--bg-paper);
+    border: 1px solid var(--border); margin-top: 6px; font-size: 12px;
+  }
+
+  .review-value { white-space: pre-wrap; }
+  .book-concept { line-height: 1.8; overflow-wrap: anywhere; font-size: 14px; }
+  .book-concept h3 { font-size: 14px; margin: 20px 0 5px; }
+  .book-concept ul { padding-left: 1.3em; margin: 0; }
+  .book-concept p { white-space: pre-wrap; margin: 0; }
+  .book-concept p, .book-concept ul { color: var(--text-sub); }
+  .home-main, .modal-box { overflow-wrap: anywhere; }
+
+  /* MODAL */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(18, 20, 19, 0.48);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px;
+  }
+  .modal-mask.open { display: flex; }
+  .modal-box {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 13px;
+    width: 100%; max-width: 640px; max-height: 86vh; display: flex; flex-direction: column;
+    box-shadow: var(--shadow-lg); overflow: hidden;
+  }
+  .modal-box:has(#reviewProposal) { max-width: 470px; }
+  #reviewError { color: var(--danger); margin-right: auto; font-size: 12px; }
+  .modal-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 14px;
+  }
+  .modal-body { padding: 16px 18px; overflow-y: auto; flex: 1; }
+  .modal-foot {
+    padding: 12px 18px; border-top: 1px solid var(--border); background: var(--bg-bar);
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  }
+
+  /* WALKTHROUGH DRAWER */
+  .walkthrough-drawer {
+    position: fixed; right: 16px; bottom: 48px; width: 340px; max-height: 70vh;
+    background: var(--bg-card); border: 1.5px solid var(--accent); border-radius: 12px;
+    box-shadow: var(--shadow-lg); z-index: 90; display: none; flex-direction: column; overflow: hidden;
+  }
+  .walkthrough-drawer.open { display: flex; }
+  .wt-step {
+    padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border);
+    margin-bottom: 6px; font-size: 12px; background: var(--bg-paper);
+  }
+  .wt-step.done { border-color: var(--ok); background: var(--ok-soft); }
+
+  /* TOAST */
+  .toast-wrap {
+    position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%);
+    z-index: 150; display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+  }
+  .toast {
+    background: var(--float-bg); color: var(--float-fg);
+    padding: 8px 14px; border-radius: 8px; font-size: 12.5px;
+    box-shadow: var(--shadow-md); pointer-events: none; display: flex; align-items: center; gap: 8px;
+  }
+
+  /* IMMERSIVE MODE */
+  .immersive .col-left, .immersive .col-right, .immersive .activity-rail { display: none !important; }
+  .immersive .paper-sheet { max-width: 740px; }
+
+  .diff-del { background: var(--del-bg); color: var(--del-fg); text-decoration: line-through; padding: 1px 3px; border-radius: 3px; }
+  .diff-add { background: var(--add-bg); color: var(--add-fg); padding: 1px 3px; border-radius: 3px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .flex-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .mt-8 { margin-top: 8px; } .mt-12 { margin-top: 12px; } .mt-16 { margin-top: 16px; }
+  .mb-8 { margin-bottom: 8px; } .mb-12 { margin-bottom: 12px; }
+  .text-xs { font-size: 12px; } .text-sm { font-size: 12.5px; }
+
+  /* Shared editorial desk */
+  .view-pane .pane-header { height: 46px; padding-inline: 16px; font-size: 13px; background: transparent; }
+  .pane-header > span:first-child { display:flex; align-items:center; gap:8px; }
+  .view-pane .col-right.desk { width: clamp(322px,28vw,398px); }
+  .desk-nav { flex:1; padding:14px 10px; }
+  .desk-nav .nav-row { gap:11px; justify-content:flex-start; font-size:14px; padding:11px 14px; margin-bottom:5px; }
+  .desk-actions { padding:15px; display:grid; gap:8px; }
+  .desk-actions .btn { min-height:34px; }
+  .conversation { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; }
+  .topic-bar { display:flex; align-items:center; gap:6px; padding:12px 14px 7px; }
+  .topic-bar select { background:transparent; min-width:0; flex:1; border:none; text-overflow:ellipsis; font-weight:600; }
+  .topic-bar button,.fold-editor { display:inline-flex; align-items:center; justify-content:center; padding:5px; border-radius:5px; color:var(--text-sub); }
+  .topic-bar button:hover,.fold-editor:hover { color:var(--accent); background:var(--accent-soft); }
+  .slim { background:var(--bg-bar); border-left:1px solid var(--border); padding:10px 5px; }
+  .slim button { writing-mode:vertical-rl; gap:9px; letter-spacing:.08em; }
+  .immersive .slim { display:none; }
+  .targets { display:flex; flex-wrap:wrap; align-items:center; gap:5px 14px; color:var(--text-sub); padding:1px 17px 12px; font-size:12px; border-bottom:1px solid var(--border); }
+  .targets strong,.targets .icon { color:var(--accent); }
+  .targets .icon { width:14px; height:14px; margin-right:4px; }
+  .messages { flex:1; padding:16px 18px; font-size:14px; line-height:1.78; overflow-wrap:anywhere; }
+  .letter { margin-bottom:18px; }
+  .letter:last-child { margin-bottom:0; }
+  .sender { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--accent); margin-bottom:6px; font-weight:600; }
+  .ai .sender::before { content:""; width:8px; height:8px; border-radius:50%; background:#c55640; }
+  .letter.user { display:flex; flex-direction:column; align-items:flex-end; }
+  .message-text { white-space:pre-wrap; }
+  .user .message-text { padding:9px 13px; background:var(--accent-soft); border-radius:13px 3px 13px 13px; }
+  .editor-note { margin-top:14px; padding:14px 0 0; border-top:1px solid var(--border-strong); }
+  .editor-note strong,.proposal-result,.decision-note,.compare-plan strong,.accepted,.cleared { color:var(--accent); }
+  .editor-note p { margin:6px 0 0; }
+  .proposal-result,.decision-note { border-left:2px solid var(--accent); padding-left:10px; margin-top:8px; font-size:13px; }
+  .compose { padding:10px 14px 16px; }
+  .compose .suggest { margin:0 0 7px; font-size:12px; }
+  .compose-box { padding:11px; background:var(--bg-card); border:1px solid var(--border-strong); border-radius:13px; box-shadow:var(--shadow-sm); }
+  .compose-box:focus-within { border-color:var(--accent); }
+  .compose-box textarea { width:100%; resize:none; padding:2px; outline:0; border:0; background:transparent; line-height:1.6; font-size:14px; }
+  .compose-box .btn { gap:7px; }
+  #view-discuss .conversation,.archive-summary { max-width:820px; width:100%; margin:0 auto; padding-inline:clamp(8px,3vw,42px); }
+  #view-discuss .messages { font-size:15px; padding-block:26px; }
+  #view-discuss .desk-nav .nav-row { font-size:13px; overflow-wrap:anywhere; }
+  .archive-summary { padding-top:32px; }
+  .compare-plan { font-size:14px; line-height:1.8; }
+  .compare-plan p { margin:6px 0 16px; }
+  .plan-doc { padding-top:30px; }
+  .plan-title { font-size:26px; letter-spacing:.035em; margin:0 0 8px; }
+  .plan-doc > p.muted { margin:0 0 24px; }
+  .arc-card { position:relative; padding:20px 16px; border-top:0; border-left:3px solid transparent; margin:3px 0; }
+  .arc-card + .arc-card { border-top:1px solid var(--border); }
+  .arc-card.chosen { background:var(--accent-soft); border-left-color:var(--accent); border-radius:2px 10px 10px 2px; }
+  .arc-name { padding:0; text-align:left; }
+  .arc-name:hover { color:var(--accent); }
+  .arc-card .arc-core { line-height:1.7; }
+  .arc-span .btn { border-color:var(--border-strong); border-radius:50%; background:transparent; }
+  .accepted { margin-left:12px; font-size:12px; }
+  .causality { padding:12px; background:var(--warn-soft); color:var(--warn); margin:8px 0; border-radius:6px; }
+  .causality button { margin-left:8px; }
+  .folio { flex:1; width:100%; max-width:850px; margin:0 auto; padding:34px clamp(20px,4vw,60px); }
+  .entry { border-top:1px solid var(--border); padding:24px 0; font-size:14px; line-height:1.8; }
+  .entry:first-of-type { margin-top:22px; }
+  .entry header,.origin-link { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .entry h3 { margin:0; font:700 21px/1.5 var(--font-prose); }
+  .entry header button,.origin-link span { margin-left:auto; }
+  .entry dl { display:grid; grid-template-columns:72px 1fr; gap:8px; }
+  .entry dt { color:var(--text-muted); }
+  .entry dd { margin:0; }
+  summary { cursor:pointer; color:var(--accent); }
+  .origin-link { width:100%; margin-top:16px; text-align:left; color:var(--accent); background:var(--bg-bar); padding:12px; font-size:13px; border-radius:8px; }
+  .sample p { font:18px/1.85 var(--font-prose); margin:14px 0; }
+  .guide-tools { display:flex; gap:6px; flex-wrap:wrap; }
+  /* Evidence and manuscript */
+  .prose-p { white-space:pre-wrap; }
+  .prose-p:empty::before { content:'从这里开始写…'; color:var(--text-muted); pointer-events:none; }
+  .prose-p:focus { outline:none; }
+  .prose-p.highlight { outline:none; background:var(--warn-soft); box-shadow:0 0 0 5px var(--warn-soft); }
+  .annotation { cursor:pointer; text-decoration:underline wavy color-mix(in srgb,var(--warn) 65%,transparent) 1px; text-underline-offset:5px; }
+  .annotation.high { text-decoration-color:color-mix(in srgb,var(--danger) 50%,transparent); }
+  .annotation.settled { text-decoration:underline dotted var(--border-strong) 1px; }
+  .annotation:hover { background:var(--warn-soft); }
+  .evidence-tip { position:fixed; z-index:60; pointer-events:none; font:13px/1.65 var(--font-ui); color:var(--float-fg); background:var(--float-bg); padding:8px 12px; border-radius:7px; box-shadow:var(--shadow-md); max-width:min(295px,90vw); }
+  .immersive .split-ref { display:none; }
+  .immersive .annotation { text-decoration:none; }
+  .inspector { padding:14px 16px; flex:1; }
+  .review-tabs { gap:24px; }
+  .review-tabs button { font-weight:600; padding:11px 0; }
+  .review-tabs small { padding-left:6px; color:var(--danger); font-size:12px; }
+  .review-card { cursor:pointer; padding-block:18px; }
+  .review-card h3 button { display:flex; align-items:center; text-align:left; gap:6px; font-size:15px; font-weight:600; padding:0; }
+  .review-card h3 .icon { color:var(--accent); width:14px; }
+  .quote-link { display:block; width:100%; background:var(--bg-paper); border-left:2px solid var(--border-strong); text-align:left; margin:7px 0; padding:7px 10px; font:14px/1.65 var(--font-prose); }
+  .quote-link small { color:var(--text-muted); font:11px var(--font-ui); margin-right:5px; }
+  .quote-link:hover,.located .quote-link { border-color:var(--accent); background:var(--accent-soft); }
+  .letter.located { background:var(--warn-soft); padding:12px; border-radius:9px; }
+  .review-actions .btn { padding-inline:4px; font-size:12px; white-space:nowrap; }
+  .handled { border-top:1px solid var(--border-strong); padding:13px 0; }
+  .handled summary { font-weight:600; padding:4px 0; }
+  .review-card .sub { font-size:12px; margin-top:4px; }
+  .stage-bar { padding-block:11px; }
+  #view-write .col-left .nav-row { padding:13px 10px; }
+  .paper-title { font-size:25px; letter-spacing:.045em; }
+  @media (max-width:1100px) {
+    .view-pane .col-right.desk { width:296px; }
+    #view-write .col-left,#view-conceive .col-left { width:165px; }
+    .desk-nav .nav-row { padding:10px; }
+    .messages,.inspector { padding-inline:13px; }
+    .arc-card { padding:14px 8px; }
+    .arc-heading { gap:7px; }
+    .arc-span { gap:5px; }
+    .arc-heading strong { font-size:17px; }
+    .stage-tools { gap:5px; }
+  }
+  @media (max-width:935px) {
+    #view-write .col-left,#view-conceive .col-left { width:138px; }
+    .desk-nav { padding:10px 4px; }
+    .desk-nav .nav-row { font-size:13px; gap:6px; }
+    .view-pane .col-right.desk { width:270px; }
+    .arc-heading { flex-wrap:wrap; }
+    .stage-tools .select { max-width:92px; }
+    .review-tabs { gap:14px; }
+    .titlebar .traffic-lights { display:none; }
+    .stage-steps { gap:4px; }
+    .arc-span button { width:23px; height:23px; }
+    .compose { padding:8px; }
+    .plan-doc { padding:15px 10px; }
+    .desk-actions { padding:7px; }
+  }
+  @media (max-height:660px) {
+    .messages { padding-block:9px; }
+    .compose-box { padding:7px; }
+    .compose { padding-block:6px; }
+    .paper-scroll { padding-top:20px; }
+    .topic-bar { padding-top:5px; }
+  }
+
+</style>
+</head>
+<body>
+<div class="window-shell" id="appShell">
+  <!-- Titlebar -->
+  <header class="titlebar">
+    <div class="tb-left">
+      <div class="traffic-lights">
+        <span class="tl-dot tl-red"></span>
+        <span class="tl-dot tl-yellow"></span>
+        <span class="tl-dot tl-green"></span>
+      </div>
+      <button class="tb-pill" id="btnTopHome" onclick="navTo('home')" title="返回创作首页">Wren</button>
+      <label class="persona-switcher">
+        笔名
+        <select id="topPersonaBadge" aria-label="切换笔名" onchange="switchPersona(this.value)"></select>
+      </label>
+    </div>
+    <div class="tb-center" id="topCenterStatus"></div>
+    <div class="tb-right">
+      <button class="tb-pill" id="btnSplit" onclick="toggleSplit()" title="对照分屏" style="display:none;">对照分屏</button>
+      <button class="tb-pill" id="btnImmersive" onclick="toggleImmersive()" title="沉浸阅读" style="display:none;">沉浸阅读</button>
+      <div class="tool-group">
+
+        <button class="tb-pill tool" id="btnWalkthrough" aria-expanded="false" aria-controls="walkthroughDrawer" onclick="toggleWalkthrough()">走查指南</button>
+      </div>
+      <button class="tb-pill" onclick="toggleTheme()" id="btnTheme" title="切换深浅主题">夜间</button>
+    </div>
+  </header>
+
+  <div class="ide-body">
+    <!-- Dual-layer Activity Rail -->
+    <nav class="activity-rail">
+      <button class="rail-btn active" id="rail-home" onclick="navTo('home')" title="创作首页">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+        <span>首页</span>
+      </button>
+      <button class="rail-btn" id="rail-library" onclick="navTo('library')" title="书库与导入">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>书库</span>
+      </button>
+
+      <div class="rail-divider"></div>
+      <button class="rail-btn" id="rail-discuss" onclick="navTo('discuss')" title="多主题讨论与分支">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>讨论</span>
+      </button>
+      <button class="rail-btn" id="rail-conceive" onclick="navTo('conceive')" title="五层故事规划与构思">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg>
+        <span>构思</span>
+      </button>
+      <button class="rail-btn" id="rail-write" onclick="navTo('write')" title="正文写作与审稿定稿">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>写作</span>
+      </button>
+      <button class="rail-btn" id="rail-world" onclick="navTo('world')" title="世界资料、知情范围与决定反查">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        <span>世界</span>
+      </button>
+      <button class="rail-btn" id="rail-style" onclick="navTo('style')" title="本书文风与多版试写">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+        <span>文风</span>
+      </button>
+
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" id="rail-author" onclick="navTo('author')" title="作者中心与多笔名档案">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+        <span>档案</span>
+        <span class="dot-alert" id="authorAlertDot" title="有待确认的候选偏好"></span>
+      </button>
+      <button class="rail-btn" id="rail-settings" onclick="navTo('settings')" title="启动方式、模型与费用设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+
+    <!-- Main Workspace Views -->
+    <main class="workspace">
+      <!-- 1. HOME -->
+      <section class="view-pane active" id="view-home"></section>
+      <!-- 2. LIBRARY -->
+      <section class="view-pane" id="view-library"></section>
+      <!-- 3. DISCUSS -->
+      <section class="view-pane" id="view-discuss"></section>
+      <!-- 4. CONCEIVE -->
+      <section class="view-pane" id="view-conceive"></section>
+      <!-- 5. WRITE -->
+      <section class="view-pane" id="view-write"></section>
+      <!-- 6. WORLD -->
+      <section class="view-pane" id="view-world"></section>
+      <!-- 7. STYLE -->
+      <section class="view-pane" id="view-style"></section>
+      <!-- 8. AUTHOR CENTER -->
+      <section class="view-pane" id="view-author"></section>
+      <!-- 9. SETTINGS -->
+      <section class="view-pane" id="view-settings"></section>
+    </main>
+  </div>
+</div>
+
+<!-- Universal Modal -->
+<div class="modal-mask" role="dialog" aria-modal="true" id="modalMask" onkeydown="if(event.key==='Escape') closeModal()" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<!-- Walkthrough Guide Drawer -->
+<aside class="walkthrough-drawer" id="walkthroughDrawer">
+  <div class="pane-header" style="background:var(--accent-soft); color:var(--accent);">
+    <span>v4.2 原型走查指南（spec §9）</span>
+    <button class="btn xs" onclick="toggleWalkthrough()">收起</button>
+  </div>
+  <div class="scroll-y" style="padding:10px 12px;" id="walkthroughBody"></div>
+</aside>
+
+<!-- Toast Container -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* =========================================================
+   WREN v4.2 INTERACTIVE PROTOTYPE STATE ENGINE
+   Covers spec.md v0.3: Paths A / B / C & AC-001..AC-027
+========================================================= */
+
+const state = {
+  theme: 'light',
+  startupMode: 'resume', // 'resume' | 'home'
+  currentView: 'home',
+  currentPersonaId: 'p-moyan',
+  currentBookId: null,
+  splitOpen: false,
+  immersive: false,
+  rightPanelOpen: true,
+  wtTab: 'A',
+  createBookLock: false,
+
+  // Interrupted paid task (AC-027)
+  interruptedTask: null,
+
+  // Personas (AC-019, AC-020, AC-025)
+  personas: {
+    'p-moyan': {
+      id: 'p-moyan',
+      name: '墨砚',
+      tagline: '仙侠 · 悬疑 · 幕后流',
+      summary: '偏好克制冷峻的第三人称限制视角，重视信息差、伏笔回收与反派合理动机；写作时希望主编敢于提出异议，但避免频繁打断。',
+      collabPrefs: {
+        proactivity: '主动发现逻辑与节奏问题',
+        challenge: '敢于反驳，需给出具体依据与替代方案',
+        verbosity: '讨论剧情时详细，日常写作时简洁',
+        interrupt: '写作中减少打扰，审稿前集中汇总'
+      },
+      memories: [
+        { id: 'm1', scope: '创作身份', strength: '原则', text: '主角不无故降智，反派必须有独立利益与判断力', source: '作者主动设定 · 2026-12-10', active: true },
+        { id: 'm2', scope: '创作身份', strength: '偏好', text: '优先通过动作、神态和对话表现情绪，减少大段心理独白', source: '第 86 章与第 112 章修改对比确认', active: true },
+        { id: 'm3', scope: '作者通用', strength: '原则', text: '指出问题时直接说明依据与代价，不必先夸奖', source: '作者主动说明 · 共享于所有笔名', active: true }
+      ],
+      candidates: [
+        {
+          id: 'c1',
+          text: '战斗场景开打前先明确双方距离与地形遮挡',
+          evidence: '在 3 次战斗段落改稿中，你均手动补写了“三丈距离”“石柱遮挡”等空间信息。',
+          status: 'pending' // pending | accepted | book_only | rejected
+        }
+      ],
+      // Pre-book sessions (isolated by persona)
+      homeChats: [
+        {
+          id: 'hc-1',
+          title: '新书方向：宗门收尸人',
+          updated: '刚刚',
+          draftInput: '',
+          messages: [
+            {
+              role: 'ai',
+              text: '你好，墨砚。今天想先聊个新书脑洞，还是接着推进已有作品？如果还没想好写什么，直接给我一句感觉或题材就行。',
+              time: '09:30'
+            }
+          ]
+        }
+      ],
+      activeHomeChatId: 'hc-1',
+      ideas: [
+        { id: 'i1', text: '所有修士突破境界都必须遗忘一段珍贵记忆，唯有收尸人能继承亡者遗忘的片段。', tags: ['修仙', '记忆代价'], source: '随手记录', created: '昨天' },
+        { id: 'i2', text: '反派能看见他人气运，却一直误以为自己才是天命之子。', tags: ['反派', '反转'], source: '灵感箱', created: '3天前' }
+      ],
+      ideaFilterTag: '',
+      ideaSearch: ''
+    },
+    'p-qingning': {
+      id: 'p-qingning',
+      name: '青柠',
+      tagline: '都市轻喜剧 · 职场日常',
+      summary: '偏好轻松明快的对话驱动节奏，人物性格外向有趣，注重生活气息与反转笑点。',
+      collabPrefs: {
+        proactivity: '多提供喜剧冲突与台词点子',
+        challenge: '指出节奏拖沓或人设失真',
+        verbosity: '轻快简洁',
+        interrupt: '随时可在侧栏留建议'
+      },
+      memories: [
+        { id: 'm4', scope: '创作身份', strength: '偏好', text: '多用短句与快节奏对话推进，每章保留至少一处生活化笑点', source: '青柠身份初始偏好', active: true },
+        { id: 'm3', scope: '作者通用', strength: '原则', text: '指出问题时直接说明依据与代价，不必先夸奖', source: '作者主动说明 · 共享于所有笔名', active: true }
+      ],
+      candidates: [],
+      homeChats: [
+        {
+          id: 'hc-q1',
+          title: '都市轻喜：房东是退休特工',
+          updated: '2天前',
+          draftInput: '',
+          messages: [
+            { role: 'ai', text: '青柠你好！这里只加载你都市轻喜笔名的偏好与灵感，与“墨砚”的仙侠资料完全隔离。', time: '前天' }
+          ]
+        }
+      ],
+      activeHomeChatId: 'hc-q1',
+      ideas: [
+        { id: 'iq1', text: '合租室友每天凌晨在阳台给仙人掌做战术复盘。', tags: ['都市', '喜剧'], source: '随手记录', created: '前天' }
+      ],
+      ideaFilterTag: '',
+      ideaSearch: ''
+    }
+  },
+
+  // Books
+  books: {
+    'b-existing': {
+      id: 'b-existing',
+      personaId: 'p-moyan',
+      title: '长夜斩星录',
+      status: '连载中 · 已导入',
+      imported: true,
+      wordCount: '108.4 万字',
+      activeChapterId: 'ch-142',
+      viewingChapterId: 'ch-142', // Can differ when inspecting history (AC-008)
+      pinnedRef: '裴清霜（人物档案）',
+      writingStage: 'review', // plan | generating | draft | review | finalized
+      rightTab: 'review', // outline | review | assistant
+      draftVersions: [
+        {
+          id: 'v1',
+          label: '当前手稿 v1',
+          paragraphs: [
+            '子时的寒雾漫过青石院墙，沈砚退入废院东厢，反手将残门合上一寸。指尖按在听雪剑柄上，剑身忽地发出一声极轻的哀鸣，一道细微裂痕自剑脊处初次浮现，寒意顺着虎口直窜心脉。',
+            '窗纸外掠过一道月白身影。裴清霜未推门，只自门缝递进一只白瓷小瓶，声音压得极低：“赤阳散，声称可压制寒毒三个时辰。执法堂换防在半刻钟后，你若撑得住，往北巷走。”',
+            '沈砚伸手接过瓷瓶，指腹摩挲着冰凉的瓶身，却没有拔塞，只将其收入袖中。他低头看了一眼剑脊，忽而皱眉低声自语：“才过了一夜，裂口便深了半寸。”',
+            '话音未落，院外瓦砾轻响，执法堂的铁靴声已停在窗外三步之处。'
+          ]
+        }
+      ],
+      activeVersionId: 'v1',
+      chapters: [
+        {
+          id: 'ch-141',
+          num: 141,
+          title: '第 141 章 · 寒夜退守',
+          status: 'finalized',
+          words: 3620,
+          ending: '沈砚甩开两队追兵，负伤潜入城北废院，听雪剑完好无损。',
+          paragraphs: [
+            '雨雪停在亥时三刻，沈砚借着药铺屋檐的阴影连跨三条暗巷。背后的执法堂哨声忽远忽近，显然周玄机已封了南城门。',
+            '他确认听雪剑仍完好归鞘，推开城北废院虚掩的木门，打算在此熬过换防的半个时辰。门外远巷，却隐约传来细碎脚步声。'
+          ]
+        },
+        {
+          id: 'ch-142',
+          num: 142,
+          title: '第 142 章 · 残剑听雪',
+          status: 'draft',
+          words: 2846,
+          ending: '执法堂铁靴停在窗外三步，沈砚收起未服用的赤阳散。',
+          outline: {
+            goal: '在压迫感中展现沈砚寒毒隐患与裴清霜暗中相助，章末把执法堂推到门外。',
+            beats: [
+              { text: '沈砚退入废院，听雪剑出现裂痕', pace: '略写' },
+              { text: '裴清霜递来赤阳散并给换防情报', pace: '重点描写' },
+              { text: '执法堂逼近窗外', pace: '短促收尾' }
+            ],
+            constraints: ['暂不揭露裴清霜魔宗圣女身份', '沈砚未服药，保留后续隐患']
+          },
+          reviews: [
+            {
+              id: 'rev-1',
+              risk: 'high',
+              title: '状态提取疑似过度推断：沈砚已服用赤阳散',
+              evidence: '“沈砚伸手接过瓷瓶……却没有拔塞，只将其收入袖中。”（裴清霜仅声称药效可压制三时辰）',
+              oldState: '寒毒未压制；持有赤阳散（未服用）',
+              newState: 'AI 提议：寒毒受剑意牵引，借赤阳散暂压三时辰',
+              knower: '沈砚、裴清霜',
+              decision: 'pending', // pending | confirm | fix | reject | edit
+              note: ''
+            },
+            {
+              id: 'rev-2',
+              risk: 'high',
+              title: '原文前后事实冲突：听雪剑裂痕出现时间矛盾',
+              evidence: '第 1 段：“一道细微裂痕自剑脊处初次浮现” vs 第 3 段：“才过了一夜，裂口便深了半寸。”（且第 141 章末剑身完好）',
+              oldState: '第 141 章末：听雪剑完好',
+              newState: '需统一为“初次出现裂痕”或补写昨夜旧伤',
+              knower: '沈砚',
+              decision: 'pending',
+              note: ''
+            },
+            {
+              id: 'rev-3',
+              risk: 'low',
+              title: '节奏建议：第二段对话可增加一处动作停顿',
+              evidence: '裴清霜递药时未体现她警惕四周的动作。',
+              oldState: '常规审美建议',
+              newState: '可忽略或局部润色',
+              knower: '-',
+              decision: 'pending',
+              note: ''
+            }
+          ]
+        },
+        {
+          id: 'ch-143',
+          num: 143,
+          title: '第 143 章 · 假局破围（预规划）',
+          status: 'planned',
+          words: 0,
+          ending: '借剑身裂痕示弱诱敌，反借换防空隙脱身。',
+          outline: { goal: '沈砚反击但继续隐藏真实境界', beats: [], constraints: ['不暴露青铜星钥'] },
+          reviews: []
+        }
+      ],
+      planning: {
+        activeLayer: 'L4',
+        L1: {
+          title: '长夜斩星录',
+          pitch: '被宗门通缉的剑修借信息差与旧伤伪装，在多方势力夹缝中查清灭门真相。',
+          principles: ['主角隐藏真实境界', '反派拥有正常判断力', '不出现系统面板']
+        },
+        L2Nodes: [
+          { id: 'n1', title: '裴清霜魔宗圣女身份揭露', certainty: '必须发生', target: '第二卷中段' },
+          { id: 'n2', title: '周玄机实为暗中护持者的反转', certainty: '倾向发生', target: '第三卷' },
+          { id: 'n3', title: '沈砚主动交出青铜星钥设局', certainty: '备选方案', target: '未归属' }
+        ],
+        L3: {
+          volume: '第一卷 · 霜城暗夜',
+          startState: '沈砚遭诬陷逃亡，听雪剑完好',
+          goal: '查清换防泄密者并逃出霜城',
+          endState: '摆脱执法堂合围，与裴清霜建立脆弱同盟'
+        },
+        arcs: [
+          { id: 'a1', title: '废院脱身', span: 3, startCh: 142, core: '借裂剑示弱反杀追兵，拿到执法堂令牌', requires: null, conflict: false },
+          { id: 'a2', title: '北巷换防暗战', span: 4, startCh: 145, core: '利用执法堂令牌混入北巷查明内鬼', requires: 'a1', conflict: false },
+          { id: 'a3', title: '霜城出逃', span: 5, startCh: 149, core: '高潮脱困，引出魔宗线索', requires: 'a2', conflict: false }
+        ]
+      },
+      discussions: [
+        {
+          id: 'd-archived-1',
+          title: '裴清霜是否提前入队（已归档）',
+          archived: true,
+          linkedObjects: ['裴清霜', '第 142 章'],
+          messages: [
+            { id: 'dm-1', role: 'user', text: '我想让裴清霜在第 142 章直接跟着沈砚一起逃亡。', time: '3天前' },
+            { id: 'dm-2', role: 'ai', text: '如果现在入队，读者会过早看穿她的立场，削弱她“暗中递情报又保持距离”的悬疑感。建议保留她单独行动，只在关键节点出现。', time: '3天前' },
+            { id: 'dm-3', role: 'user', text: '有道理，那先不让她入队，只递赤阳散和换防情报。', time: '3天前', isDecision: true, decisionSummary: '决定：第 142 章不让裴清霜入队，保持阵营悬疑，仅通过递药与情报建立弱信任。' }
+          ]
+        },
+        {
+          id: 'd-live-1',
+          title: '北巷换防与内鬼的去向',
+          archived: false,
+          linkedObjects: ['执法堂', '第 143 章'],
+          messages: [
+            { id: 'dm-4', role: 'ai', text: '第 142 章里，裴清霜给了沈砚半刻钟的换防空隙。这个时限很适合让他设一次局。', time: '今天 09:10' }
+          ]
+        }
+      ],
+      activeDiscussionId: 'd-live-1',
+      world: [
+        {
+          id: 'w-pei',
+          type: '人物',
+          name: '裴清霜',
+          publicFact: '霜城药阁客卿，曾暗中向沈砚传递换防情报并递出赤阳散。',
+          hiddenTruth: '魔宗圣女（揭露条件：第二卷中段前严禁在正文或沈砚视角透露）',
+          charKnowledge: '沈砚目前认为她值得有限信任，不知其魔宗身份。',
+          decisions: [
+            { label: '为何第 142 章暂不让她入队？', discId: 'd-archived-1', msgId: 'dm-3', status: '当前仍有效' }
+          ]
+        },
+        {
+          id: 'w-sword',
+          type: '物品',
+          name: '听雪剑',
+          publicFact: '沈砚佩剑；第 141 章末完好，第 142 章待定稿冲突待统一。',
+          hiddenTruth: '剑脊内藏上古寒意封印。',
+          charKnowledge: '沈砚仅知剑身异常畏寒。',
+          decisions: []
+        }
+      ],
+      styleSamples: [
+        { id: 's1', title: '试写版 A · 快节奏切入', content: '铁靴声砸在青石板上时，沈砚正把瓷瓶塞进袖口。听雪剑在鞘里颤了一下，像条嗅到血腥的蛇。', selected: false },
+        { id: 's2', title: '试写版 B · 克制悬疑（已采用）', content: '子时的寒雾漫过青石院墙，沈砚退入废院东厢，反手将残门合上一寸。指尖按在听雪剑柄上，剑身忽地发出一声极轻的哀鸣。', selected: true }
+      ]
+    }
+  },
+
+  // Walkthrough checklist tracker
+  wtChecks: {
+    a1: false, a2: false, a3: false, a4: false, a5: false, a6: false,
+    b1: false, b2: false, b3: false, b4: false,
+    c1: false, c2: false, c3: false, c4: false, c5: false
+  }
+};
+
+/* =========================================================
+   HELPERS
+========================================================= */
+function currentPersona() { return state.personas[state.currentPersonaId]; }
+function currentBook() { return state.currentBookId ? state.books[state.currentBookId] : null; }
+function toast(msg, type = 'info') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  wrap.replaceChildren(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3200);
+}
+function markCheck(key) {
+  if (!state.wtChecks[key]) {
+    state.wtChecks[key] = true;
+    renderWalkthrough();
+  }
+}
+function openModal(html) {
+  document.getElementById('modalBox').innerHTML = html;
+  document.getElementById('modalMask').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modalMask').classList.remove('open');
+}
+function toggleTheme() {
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : '');
+  const landscape = document.querySelector('.landscape');
+  if (landscape) drawLandscape(landscape);
+  document.getElementById('btnTheme').textContent = state.theme === 'dark' ? '日间' : '夜间';
+}
+function toggleWalkthrough() {
+  const d = document.getElementById('walkthroughDrawer');
+  const b = document.getElementById('btnWalkthrough');
+  const open = d.classList.toggle('open');
+  b.classList.toggle('active', open);
+  b.setAttribute('aria-expanded', String(open));
+}
+function toggleSplit() {
+  state.splitOpen = !state.splitOpen;
+  document.getElementById('btnSplit').classList.toggle('active', state.splitOpen);
+  document.getElementById('btnSplit').textContent = state.splitOpen ? '退出对照' : '对照分屏';
+  renderCurrentView();
+}
+function toggleImmersive() {
+  state.immersive = !state.immersive;
+  document.getElementById('appShell').classList.toggle('immersive', state.immersive);
+  const button = document.getElementById('btnImmersive');
+  button.classList.toggle('active', state.immersive);
+  button.textContent = state.immersive ? '退出沉浸' : '沉浸阅读';
+}
+
+/* =========================================================
+   NAVIGATION
+========================================================= */
+function navTo(view) {
+  const bookViews = ['discuss', 'conceive', 'write', 'world', 'style'];
+  document.querySelectorAll('.view-pane.active').forEach(p => p.replaceChildren());
+  if (view !== 'write' && state.splitOpen) {
+    state.splitOpen = false;
+    document.getElementById('btnSplit').classList.remove('active');
+    document.getElementById('btnSplit').textContent = '对照分屏';
+  }
+  if (bookViews.includes(view) && !state.currentBookId) {
+    // Auto-select first book of current persona if exists, else guide user
+    const list = Object.values(state.books).filter(b => b.personaId === state.currentPersonaId);
+    if (list.length > 0) {
+      state.currentBookId = list[0].id;
+    } else {
+      toast('当前笔名下尚未创建作品，请先在首页讨论开书或从书库新建/导入。');
+      view = 'home';
+    }
+  }
+  state.currentView = view;
+  if (view !== 'write' && state.immersive) {
+    toggleImmersive();
+  }
+  document.querySelectorAll('.rail-btn').forEach(b => b.classList.remove('active'));
+  const rb = document.getElementById('rail-' + view);
+  if (rb) rb.classList.add('active');
+
+  document.querySelectorAll('.view-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+
+  updateTopbar();
+  renderCurrentView();
+  renderWalkthrough();
+}
+
+function updateTopbar() {
+  const p = currentPersona();
+  const b = currentBook();
+  const personaSelect = document.getElementById('topPersonaBadge');
+  personaSelect.replaceChildren(...Object.values(state.personas).map(ps => {
+    const option = new Option(ps.name, ps.id);
+    option.title = ps.tagline;
+    return option;
+  }));
+  personaSelect.value = p.id;
+  personaSelect.title = p.tagline;
+
+  const dot = document.getElementById('authorAlertDot');
+  const pendingCount = p.candidates.filter(c => c.status === 'pending').length;
+  dot.style.display = pendingCount > 0 ? 'block' : 'none';
+
+  const isWrite = state.currentView === 'write' && b;
+  document.getElementById('btnSplit').style.display = isWrite ? 'inline-flex' : 'none';
+  document.getElementById('btnImmersive').style.display = isWrite ? 'inline-flex' : 'none';
+
+  const center = document.getElementById('topCenterStatus');
+  const spaces = { discuss: '讨论', conceive: '构思', write: '写作', world: '世界', style: '文风' };
+  center.textContent = b && spaces[state.currentView] ? `《${b.title}》 · ${spaces[state.currentView]}` : '';
+  if (state.interruptedTask && ['library', 'author', 'settings'].includes(state.currentView)) {
+    center.innerHTML = `<button class="tb-pill warn" onclick="navTo('home')">付费任务已暂停 · 查看进度</button>`;
+  }
+}
+
+function renderCurrentView() {
+  const map = {
+    home: renderHome,
+    library: renderLibrary,
+    discuss: renderDiscuss,
+    conceive: renderConceive,
+    write: renderWrite,
+    world: renderWorld,
+    style: renderStyle,
+    author: renderAuthor,
+    settings: renderSettings
+  };
+  if (map[state.currentView]) map[state.currentView]();
+}
+
+/* =========================================================
+   1. HOME VIEW (Path A & Path B entry)
+========================================================= */
+function renderHome(showWelcome = false) {
+  const p = currentPersona();
+  const activeChat = p.homeChats.find(c => c.id === p.activeHomeChatId) || p.homeChats[0];
+  const myBooks = Object.values(state.books).filter(b => b.personaId === p.id);
+  const hasConversation = activeChat && (!isWelcomeOnly(activeChat) || showWelcome);
+  const el = document.getElementById('view-home');
+  el.innerHTML = `
+    <div class="home-shell">
+      <div class="home-main scroll-y">
+        <div class="home-header">
+          <h1>今天想写点什么，${p.name}？</h1>
+          <canvas class="landscape" width="1120" height="288" aria-hidden="true"></canvas>
+        </div>
+
+        ${state.interruptedTask ? `
+          <div class="card mb-12" style="border-color:var(--warn); background:var(--warn-soft);">
+            <div class="flex-between">
+              <div>
+                <strong>检测到上次中断的付费任务：${escapeText(state.interruptedTask.title)}</strong>
+                <div class="text-xs sub">已完成 ${state.interruptedTask.doneWords} 字（已计费 ¥${state.interruptedTask.cost}）。系统未自动重跑，等待你决定是否继续剩余部分。</div>
+              </div>
+              <div class="flex-row">
+                <button class="btn sm primary" onclick="resumeInterruptedTask()">继续剩余部分（无重复扣费）</button>
+                <button class="btn sm" onclick="state.interruptedTask=null; updateTopbar(); renderHome();">暂不继续</button>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Main Composer -->
+        <div class="composer-box">
+          <textarea id="homePromptInput" aria-label="与主编讨论的内容" placeholder="写下一句灵感、一段情节，或一个还没想好的故事……" oninput="saveHomeDraft(this.value)">${escapeText(activeChat?.draftInput || '')}</textarea>
+          <div class="composer-actions">
+            <div class="flex-row">
+              <button class="text-action" onclick="triggerSampleIdea()">${icon('spark')}${p.id==='p-qingning'?'灵感 · 失约的房东':'灵感 · 宗门收尸人'}</button>
+              <button class="text-action" onclick="quickAddIdea()">${icon('bookmark')}记灵感</button>
+              <button class="text-action" onclick="openImportModal()">${icon('import')}导入旧书</button>
+              <button class="text-action" onclick="openBlankBookModal()">${icon('pen')}直接开写</button>
+            </div>
+            <button class="btn primary" onclick="sendHomeChat()">与主编讨论 ${icon('arrow')}</button>
+          </div>
+        </div>
+
+        ${hasConversation ? `
+          <section class="home-thread">
+            <div class="section-head">
+              <h2>${escapeText(activeChat.title)}</h2>
+              <button class="text-action" onclick="newHomeChat()">＋ 新话题</button>
+            </div>
+            <div class="chat-feed scroll-y" id="homeChatFeed">
+              ${activeChat.messages.map((m, idx) => renderHomeMessage(m, idx)).join('')}
+            </div>
+          </section>` : ''}
+
+        <div class="home-grid">
+          <div>
+            <div class="section-head">
+              <h2>继续创作</h2>
+              <button class="text-action" onclick="navTo('library')">全部作品 ${icon('chevron')}</button>
+            </div>
+            ${myBooks.map(bk => {
+              const act = bk.chapters.find(c => c.id === bk.activeChapterId) || bk.chapters[0];
+              return `
+                <div class="resume-item">
+                  <button class="resume-book" onclick="openBook('${bk.id}', 'write')">
+                    <span class="book-cover" aria-hidden="true"><span>${escapeText([...bk.title].slice(0,5).join(''))}</span></span>
+                    <span class="book-info">
+                      <strong>${escapeText(bk.title)}</strong>
+                      <span>${act ? act.title : '筹备中'}</span>
+                      <small>${bk.wordCount}　·　${stageLabels[bk.writingStage]}</small>
+                    </span>
+                  </button>
+                  <div class="book-actions">
+                    <button class="btn" onclick="openBook('${bk.id}', 'write')">继续写作</button>
+                    <button class="text-action" onclick="openBook('${bk.id}', 'conceive')">规划</button>
+                  </div>
+                </div>`;
+            }).join('') || '<p class="muted">还没有作品，可从上方直接开写或导入旧书。</p>'}
+
+            <div class="section-head recent-head">
+              <h2>最近讨论</h2>
+              ${hasConversation ? '' : '<button class="text-action" onclick="newHomeChat()">＋ 新话题</button>'}
+            </div>
+            ${p.homeChats.map(hc => `
+              <button class="recent-row" aria-current="${hc.id===p.activeHomeChatId}" onclick="selectHomeChat('${hc.id}', true)">
+                <span>${icon('chat')}${escapeText(hc.title)}</span>
+                <small>${isWelcomeOnly(hc) ? '待展开' : hc.messages.length + ' 条消息'}　·　${hc.updated}</small>
+              </button>
+            `).join('')}
+          </div>
+          <section>
+            <div class="section-head">
+              <h2>收藏灵感 <small id="ideaCount"></small></h2>
+              <button class="text-action" onclick="quickAddIdea()">＋ 记录灵感</button>
+            </div>
+            <label class="idea-search">
+              ${icon('search')}
+              <input type="search" aria-label="搜索灵感" placeholder="搜索关键词或标签" oninput="setIdeaSearch(this.value)" />
+            </label>
+            <div class="flex-row" id="ideaFilters"></div>
+            <div id="ideaResults"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  `;
+  el.querySelector('.idea-search input').value = p.ideaSearch;
+  renderIdeas();
+  drawLandscape(el.querySelector('.landscape'));
+  const feed = document.getElementById('homeChatFeed');
+  if (feed) {
+    const lastReply = feed.lastElementChild;
+    const firstVisible = lastReply.offsetHeight > feed.clientHeight ? lastReply : lastReply.previousElementSibling || lastReply;
+    feed.scrollTop = firstVisible.offsetTop - feed.firstElementChild.offsetTop;
+  }
+}
+
+const stageLabels = { plan: '构思中', generating: '生成中', draft: '草稿', review: '审稿中', finalized: '已定稿' };
+
+function escapeText(text) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
+function icon(name) {
+  const paths = {
+    pin: 'M9 3h6v6l4 5v1H5v-1l4-5zM12 15v7M7 3h10',
+    book: 'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+    layers: 'M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
+    route: 'M5 6a2 2 0 1 0 0-.1M7 6h9a3 3 0 1 1 0 6H8a3 3 0 0 0 0 6h11m-3-3 3 3-3 3',
+    panel: 'M3 4h18v16H3zM15 4v16',
+    plus: 'M12 5v14M5 12h14',
+    check: 'M4 12l5 5L20 6',
+    spark: 'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4ZM18 2v6m-3-3h6',
+    bookmark: 'M5 4Q5 3 6 3H18Q19 3 19 4V21L12 16L5 21Z',
+    import: 'M12 3V15m-5-5 5 5 5-5M4 15v5h16v-5',
+    pen: 'M14 5l5 5M4 20l5-1L21 7l-4-4L5 15Z',
+    arrow: 'M4 12H20M14 6l6 6-6 6',
+    chevron: 'M9 5l7 7-7 7',
+    chat: 'M5 4h14q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 2-2Z',
+    search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6'
+  };
+  return `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
+}
+
+// A fixed seed keeps the ink wash identical when the home view is restored.
+function drawLandscape(canvas) {
+  const ctx = canvas.getContext('2d');
+  const { width, height } = canvas;
+  const ink = state.theme === 'dark' ? '154,193,174' : '38,84,73';
+  let seed = 31;
+  function random() {
+    seed = seed * 16807 % 2147483647;
+    return seed / 2147483647;
+  }
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = '#ce7959cc';
+  ctx.beginPath();
+  ctx.arc(703, 90, 31, 0, 2 * Math.PI);
+  ctx.fill();
+
+  // Layered ridges, broken by mist and small stands of pine.
+  function ridge(points, opacity, trees) {
+    const wash = ctx.createLinearGradient(0, 60, 0, height);
+    wash.addColorStop(0, `rgba(${ink},${opacity})`);
+    wash.addColorStop(1, `rgba(${ink},0.02)`);
+    ctx.fillStyle = wash;
+    let noise = 0;
+    for (let x = 0; x < width; x++) {
+      const t = x / width * (points.length - 1);
+      const index = Math.floor(t);
+      noise = noise * .94 + (random() - .5) * 6;
+      const y = points[index] + (points[index+1] - points[index]) * (t - index)
+        + noise + 3 * Math.sin(x / 6) + 4 * Math.sin(x / 17);
+      ctx.globalAlpha = .74 + random() * .26;
+      ctx.fillRect(x, y, 1, height - y);
+      if (trees && y < height - 4 && random() < .13) {
+        const size = 6 + random() ** 3 * 47;
+        ctx.fillStyle = `rgba(${ink},.56)`;
+        ctx.fillRect(x, y - size, 1.3, size + 3);
+        for (let i = 0; i < size; i++) {
+          const spread = random() * i * .24;
+          ctx.fillRect(x - spread, y - size + i, spread * 2, 1.5);
+        }
+        ctx.fillStyle = wash;
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  ridge([245,207,192,160,185,150,114,141,99,138,124,81,55,106,78,138,180], .26, false);
+  ridge([280,196,146,132,178,190,219,172,155,128,147,110,147,182,140,112,175], .41, false);
+  ridge([300,245,213,186,190,215,235,260,213,195,169,201,161,122,90,133,154], .71, false);
+  ridge([315,290,226,254,264,292,305,315,280,263,246,214,190,169,180,135,154], .94, true);
+  ctx.fillStyle = `rgb(${ink})`;
+  for (const [x,y,scale] of [[357,104,1],[402,82,.8],[435,98,.55],[320,80,.55]]) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(scale,scale);
+    ctx.fill(new Path2D('M-17 -7Q-7 -8 0 -1Q6 -11 18 -12Q7 -8 0 4Q-8 -4 -17 -7'));
+    ctx.restore();
+  }
+}
+
+function isWelcomeOnly(chat) {
+  return chat.messages.length === 1 && chat.messages[0].role === 'ai' && !chat.messages[0].directions;
+}
+
+function renderIdeas() {
+  const p = currentPersona();
+  const hasBooks = Object.values(state.books).some(b => b.personaId === p.id);
+  const tags = ['', ...new Set(p.ideas.flatMap(idea => idea.tags))];
+  const ideas = p.ideas.filter(idea =>
+    (!p.ideaFilterTag || idea.tags.includes(p.ideaFilterTag)) &&
+    (!p.ideaSearch || [idea.text, ...idea.tags].some(value => value.includes(p.ideaSearch)))
+  );
+  document.getElementById('ideaCount').textContent = `${ideas.length} / ${p.ideas.length}`;
+  document.getElementById('ideaFilters').replaceChildren(...tags.map(tag => {
+    const button = document.createElement('button');
+    button.className = 'tag-chip' + (p.ideaFilterTag === tag ? ' active' : '');
+    button.textContent = tag ? '#' + tag : '全部';
+    button.onclick = () => setIdeaTag(tag);
+    return button;
+  }));
+  document.getElementById('ideaResults').innerHTML = ideas.map(idea => `
+    <article class="idea-item">
+      <div>${escapeText(idea.text)}</div>
+      <div class="idea-meta">
+        <span>${idea.tags.map(tag => '#' + escapeText(tag)).join('　')}</span>
+        <time>${idea.created}</time>
+      </div>
+      <div class="idea-actions">
+        <button class="text-action" onclick="continueIdeaDiscussion('${idea.id}')">继续聊</button>
+        ${hasBooks ? `<button class="text-action" onclick="addIdeaToBook('${idea.id}')">加入已有书</button>` : ''}
+        <button class="text-action" onclick="previewIdea('${idea.id}')">以此开书</button>
+      </div>
+    </article>`).join('') || '<p class="muted">暂无匹配灵感。</p>';
+}
+
+function previewIdea(id) {
+  const idea = currentPersona().ideas.find(item => item.id === id);
+  openBookPreviewModal({ title: '新书灵感暂定', pitch: idea.text, source: '灵感收藏' });
+}
+
+function renderHomeMessage(m, idx) {
+  let extras = '';
+  if (m.directions) {
+    extras = m.directions.map((d, i) => `
+      <div class="dir-option ${d.recommended?'rec':''}">
+        <div class="flex-between">
+          <strong>方向 ${i+1}：${d.title} ${d.recommended?'<span class="badge accent">主编推荐</span>':''}</strong>
+          <div class="flex-row">
+            <button class="btn xs" onclick="collectDirectionIdea('${d.title}', '${d.summary}')">收藏灵感</button>
+            <button class="btn xs primary" onclick="openBookPreviewModal({title:'${d.bookTitle}', pitch:'${d.summary}', adopted:'${d.adopted}', openQ:'${d.openQ}', source:'首页讨论 · 方向${i+1}'})">用这个方向开书</button>
+          </div>
+        </div>
+        <div class="text-xs sub mt-8">${d.summary}</div>
+        <div class="text-xs muted mt-8">读者期待：${d.hook} ｜ 取舍代价：${d.tradeoff}</div>
+      </div>
+    `).join('');
+    if (currentPersona().id==='p-moyan') extras += `
+      <div class="mt-8 flex-row">
+        <button class="btn xs warn" onclick="triggerEditorDebate()">我想第一章就直接揭晓幕后凶手</button>
+      </div>
+    `;
+  }
+  if (m.debate) {
+    extras = `
+      <div class="dir-option rec mt-8">
+        <div class="text-xs"><strong>主编异议（悬念代价）</strong>：如果每具尸体都能直接给出凶手，首卷悬疑线会提前失去张力。</div>
+        <div class="text-xs mt-8">• <strong>备选 A</strong>：第一具尸体只留下凶手行礼的手势。</div>
+        <div class="text-xs">• <strong>备选 B（推荐折中）</strong>：第一章看清凶手，但次日主角在宗门外又遇见“活着的死者”。</div>
+        <div class="flex-row mt-8">
+          <button class="btn xs primary" onclick="confirmAuthorOverride()">我坚持第一章看清凶手，采用备选 B</button>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="msg ${m.role}">
+      <div class="msg-bubble">
+        <div>${escapeText(m.text)}</div>
+        ${extras}
+      </div>
+      <div class="msg-meta">
+        <span>${m.role==='user'?currentPersona().name:'Wren 资深主编'} · ${m.time}</span>
+        ${m.role==='ai' ? `<button class="btn xs" onclick="collectMsgToIdea(${idx})">收藏此条灵感</button>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function saveHomeDraft(val) {
+  const p = currentPersona();
+  const hc = p.homeChats.find(c => c.id === p.activeHomeChatId);
+  if (hc) hc.draftInput = val;
+}
+function switchPersona(pid) {
+  currentPersona().interruptedTask = state.interruptedTask;
+  currentPersona().lastBook = state.currentBookId;
+  state.currentPersonaId = pid;
+  state.interruptedTask = currentPersona().interruptedTask || null;
+  state.currentBookId = currentPersona().lastBook || null;
+  renderWalkthrough();
+  if (['discuss', 'conceive', 'write', 'world', 'style'].includes(state.currentView)) {
+    navTo('home');
+  }
+  markCheck('b2');
+  if (pid === 'p-moyan' && state.wtChecks.b2) markCheck('b3');
+  toast(`已切换至创作身份：${currentPersona().name}（讨论、灵感与偏好已完全隔离）`);
+  updateTopbar();
+  renderCurrentView();
+}
+function triggerSampleIdea() {
+  const input = document.getElementById('homePromptInput');
+  input.value = state.currentPersonaId==='p-qingning'
+    ? '新房东在签约时失约，只留下一封信。想写都市轻喜剧。'
+    : '想写一本苟道修仙，主角是宗门最底层的收尸杂役，能读取亡者记忆。';
+  saveHomeDraft(input.value);
+  sendHomeChat();
+}
+function sendHomeChat() {
+  const p = currentPersona();
+  const hc = p.homeChats.find(c => c.id === p.activeHomeChatId);
+  const input = document.getElementById('homePromptInput');
+  const txt = (input ? input.value : '').trim();
+  if (!txt) return toast('写下一句想法，或从一条灵感聊起');
+
+  hc.messages.push({ role: 'user', text: txt, time: '刚刚' });
+  hc.draftInput = '';
+  hc.updated = '刚刚';
+
+  if (p.id==='p-qingning') {
+    hc.messages.push({
+      role:'ai',time:'刚刚',text:'我会从一次失约写起。用对话让误会越滚越大，再留一封信翻转局面。',
+      directions:[
+        {title:'房东来信',bookTitle:'明天见面',summary:'房东失约，却留下一封落款明天的信，租客决定亲自送回信。',hook:'错位对话',tradeoff:'尽早交代租客留下的理由',adopted:'都市轻喜剧',openQ:'房东为何失约？',recommended:true},
+        {title:'双重预约',bookTitle:'同一张桌子',summary:'赴约的两人都带着对方写给自己的信，谁也不肯先承认。',hook:'互相试探',tradeoff:'交代清楚误会的起点',adopted:'双人喜剧',openQ:'谁先拆信？'}
+      ]
+    });
+    renderHome();
+    return;
+  }
+  hc.messages.push({
+    role: 'ai',
+    time: '刚刚',
+    text: `结合你在「${p.name}」笔名下擅长的信息差与悬疑节奏，我拆出三个差异明显的切入方向（可以先收藏想法）：`,
+    directions: [
+      {
+        title: '活着的死者（悬疑破局流）',
+        bookTitle: '青玄收尸人',
+        recommended: true,
+        summary: '陆沉是青玄宗底层收尸杂役，首次读取外门弟子记忆看清凶手，却在回屋路上撞见“本应已死之人”微笑向他打招呼。',
+        hook: '强开篇钩子 + 身份替换阴谋 + 信息差反杀',
+        tradeoff: '前期需严格控制记忆读取代价，避免主角过早全知',
+        adopted: '第三人称限制视角；保留悬疑压迫感；能力有代价',
+        openQ: '记忆读取是否每次完整；青铜面具背后势力归属'
+      },
+      {
+        title: '遗忘纪元（世界观奇观流）',
+        bookTitle: '拾忆长生',
+        recommended: false,
+        summary: '结合你收藏的灵感：全天下修士破境皆须遗忘记忆，主角是唯一能从尸体继承遗忘史的记录者。',
+        hook: '宏大设定辨识度高，适合百万字长线揭秘',
+        tradeoff: '开篇建立世界观成本较高，前三章节奏要压紧',
+        adopted: '破境忘忆规则；收尸继承残忆',
+        openQ: '首卷核心反派与切入小事件'
+      },
+      {
+        title: '执念债主（强冲突逆向流）',
+        bookTitle: '尸债录',
+        recommended: false,
+        summary: '读取亡者记忆会同步背上死者未了执念，主角被迫在宗门夹缝中替死人讨债，越苟越被动卷入大局。',
+        hook: '单元剧节奏稳，每段剧情都有清晰目标与回报',
+        tradeoff: '与你惯常偏好的“主动布局”相比，前期更偏被动应战',
+        adopted: '单元案件推进；执念反噬代价',
+        openQ: '执念解除的具体规则'
+      }
+    ]
+  });
+  markCheck('a1');
+  renderHome();
+}
+
+function triggerEditorDebate() {
+  const p = currentPersona();
+  const hc = p.homeChats.find(c => c.id === p.activeHomeChatId);
+  hc.messages.push({ role: 'user', text: '我想让主角第一章读完死者的全部记忆，立刻知道幕后凶手。', time: '刚刚' });
+  hc.messages.push({
+    role: 'ai',
+    text: '这样开篇确实能立刻给读者一次破案爽感，但我要提出一个编辑异议：',
+    debate: true,
+    time: '刚刚'
+  });
+  renderHome();
+}
+
+function confirmAuthorOverride() {
+  const p = currentPersona();
+  const hc = p.homeChats.find(c => c.id === p.activeHomeChatId);
+  hc.messages.push({ role: 'user', text: '我就想第一章看清凶手，采用备选 B（第二天遇上活着的死者）。', time: '刚刚' });
+  hc.messages.push({
+    role: 'ai',
+    text: '收到，按你的裁决推进：第一章揭晓凶手，章末让“活着的死者”叫出主角名字。我会把这次读到的画面写入开篇计划，至于能力是否每次都能读完整记忆先留待后续讨论。现在可以直接点上方「用这个方向开书」。',
+    time: '刚刚'
+  });
+  toast('主编已按作者裁决推进，并保留未决规则留白');
+  renderHome();
+}
+
+function collectDirectionIdea(title, summary) {
+  const p = currentPersona();
+  p.ideas.unshift({ id: 'i-' + Date.now(), text: `${title}：${summary}`, tags: ['开书备选', '修仙'], source: '首页讨论收藏', created: '刚刚' });
+  markCheck('b1');
+  toast('已收藏至当前笔名的灵感库（未建书）');
+  renderIdeas();
+}
+function collectMsgToIdea(idx) {
+  const p = currentPersona();
+  const hc = p.homeChats.find(c => c.id === p.activeHomeChatId);
+  const txt = hc.messages[idx].text.slice(0, 80);
+  p.ideas.unshift({ id: 'i-' + Date.now(), text: txt, tags: ['讨论摘录'], source: hc.title, created: '刚刚' });
+  markCheck('b1');
+  toast('已收藏该条灵感');
+  renderIdeas();
+}
+function quickAddIdea() {
+  openModal(`
+    <div class="modal-head"><span>快速记录灵感（笔名：${currentPersona().name}）</span><button class="btn xs" onclick="closeModal()">关闭</button></div>
+    <div class="modal-body">
+      <div class="mb-8 text-xs sub">先随手记下，之后再决定是否继续聊、加入已有书或另开新书。</div>
+      <textarea class="textarea" id="newIdeaText" rows="3" placeholder="例如：一个已经飞升三千年的仙人，突然在凡间遇见了自己的母亲..."></textarea>
+      <div class="mt-12">
+        <label class="text-xs sub">标签（空格或逗号分隔）</label>
+        <input class="input mt-8" id="newIdeaTags" value="修仙, 反转" />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn primary" onclick="saveNewIdea()">保存到灵感库</button>
+    </div>
+  `);
+}
+function saveNewIdea() {
+  const txt = document.getElementById('newIdeaText').value.trim();
+  if (!txt) return toast('请输入灵感内容');
+  const tags = document.getElementById('newIdeaTags').value.split(/[,，\s]+/).filter(Boolean);
+  currentPersona().ideas.unshift({ id: 'i-' + Date.now(), text: txt, tags: tags.length ? tags : ['随手记'], source: '随手记录', created: '刚刚' });
+  markCheck('b1');
+  closeModal();
+  toast('灵感已保存（仅当前笔名可见）');
+  renderHome();
+}
+function setIdeaSearch(v) { currentPersona().ideaSearch = v; renderIdeas(); }
+function setIdeaTag(t) { currentPersona().ideaFilterTag = t; renderIdeas(); }
+function continueIdeaDiscussion(id) {
+  const p = currentPersona();
+  const idea = p.ideas.find(i => i.id === id);
+  const cid = 'hc-' + Date.now();
+  p.homeChats.unshift({
+    id: cid, title: '灵感展开：' + idea.text.slice(0, 12), updated: '刚刚', draftInput: '',
+    messages: [
+      { role: 'user', text: '我想基于这条灵感继续聊聊：' + idea.text, time: '刚刚' },
+      { role: 'ai', text: '这个点子很有抓手！你希望先从主角处境切入，还是先定核心冲突与代价？', time: '刚刚' }
+    ]
+  });
+  selectHomeChat(cid);
+}
+function addIdeaToBook(id) {
+  const p = currentPersona();
+  const idea = p.ideas.find(i => i.id === id);
+  const myBooks = Object.values(state.books).filter(b => b.personaId === p.id);
+  if (!myBooks.length) return;
+  if (myBooks.length===1) return addIdeaNode(idea,myBooks[0]);
+  openModal(`<div class="modal-head">选择作品<button class="btn xs" onclick="closeModal()">取消</button></div>
+    <div class="modal-body">${myBooks.map((b,i)=>`<button class="nav-row" data-book="${i}">${escapeText(b.title)} ${icon('arrow')}</button>`).join('')}</div>`);
+  document.querySelectorAll('#modalBox [data-book]').forEach(button=>{
+    button.onclick=()=>{
+      addIdeaNode(idea,myBooks[Number(button.dataset.book)]);
+      closeModal();
+    };
+  });
+}
+function addIdeaNode(idea,target) {
+  target.planning.L2Nodes.push({ id: 'n-' + Date.now(), title: idea.text.slice(0, 26), certainty: '备选方案', target: '灵感转入' });
+  toast(`已将灵感加入《${target.title}》的远期关键节点（标为“备选方案”）`);
+}
+function newHomeChat() {
+  const p = currentPersona();
+  const cid = 'hc-' + Date.now();
+  p.homeChats.unshift({ id: cid, title: '新创意讨论', updated: '刚刚', draftInput: '', messages: [{ role: 'ai', text: '开启了新的无书讨论话题，请说你的想法。', time: '刚刚' }] });
+  selectHomeChat(cid);
+}
+function selectHomeChat(cid, showWelcome = false) {
+  currentPersona().activeHomeChatId = cid;
+  renderHome(showWelcome);
+  document.getElementById('homePromptInput').focus();
+}
+
+/* =========================================================
+   OPEN BOOK PREVIEW MODAL (AC-026: Cancel no empty book, Idempotent)
+========================================================= */
+function openBookPreviewModal(preset) {
+  const p = currentPersona();
+  state.createBookLock = false;
+  openModal(`
+    <div class="modal-head"><span>开书预览 · 仅带入选中材料</span><button class="btn xs" onclick="closeModal()">关闭</button></div>
+    <div class="modal-body">
+      <div class="text-sm sub mb-12">来源　${escapeText(preset.source || '首页讨论')}</div>
+      <div class="grid-2">
+        <div>
+          <label class="text-sm sub" for="bkPrevTitle">暂定书名</label>
+          <input class="input mt-8" id="bkPrevTitle" value="${escapeText(preset.title || '未命名作品')}" />
+        </div>
+        <div>
+          <label class="text-xs sub">笔名</label>
+          <input class="input mt-8" value="${p.name}" disabled />
+        </div>
+      </div>
+      <div class="mt-12">
+        <label class="text-sm sub" for="bkPrevPitch">核心创意</label>
+        <textarea class="textarea mt-8" id="bkPrevPitch" rows="2">${escapeText(preset.pitch || '')}</textarea>
+      </div>
+      <div class="mt-12">
+        <label class="text-sm sub" for="bkPrevAdopted">已采用条件</label>
+        <input class="input mt-8" id="bkPrevAdopted" value="${escapeText(preset.adopted || '')}" />
+      </div>
+      <div class="mt-12">
+        <label class="text-sm sub" for="bkPrevOpenQ">待讨论问题（选填）</label>
+        <input class="input mt-8" id="bkPrevOpenQ" value="${escapeText(preset.openQ || '')}" />
+      </div>
+      <div class="mt-12">
+        <label class="text-sm sub" for="bkPrevInherit">创作偏好继承方式</label>
+        <select class="select mt-8" id="bkPrevInherit">
+          <option value="all">沿用「${p.name}」的偏好与文风</option>
+          <option value="collab">仅保留协作习惯，尝试全新风格</option>
+          <option value="blank">空白起步</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="cancelCreateBook()">取消</button>
+      <button class="btn primary" id="btnConfirmCreateBook" onclick="confirmCreateBook('${preset.source||'首页讨论'}')">确认开书并进入构思</button>
+    </div>
+  `);
+}
+
+function cancelCreateBook() {
+  closeModal();
+  toast('已取消开书');
+}
+
+function confirmCreateBook(source) {
+  if (state.createBookLock) return toast('正在创建中，已拦截重复点击（仅创建一本书）');
+  state.createBookLock = true;
+  const title = document.getElementById('bkPrevTitle').value.trim() || '未命名作品';
+  const pitch = document.getElementById('bkPrevPitch').value.trim();
+  const adopted = document.getElementById('bkPrevAdopted').value.trim();
+  const openQ = document.getElementById('bkPrevOpenQ').value.trim();
+  const inherit = document.getElementById('bkPrevInherit').selectedOptions[0].textContent;
+  const id = 'b-' + Date.now();
+  const p = currentPersona();
+
+  state.books[id] = {
+    id,
+    personaId: p.id,
+    title,
+    status: '新书筹备 · 第 1 章',
+    imported: false,
+    wordCount: '0 字',
+    activeChapterId: 'ch-1',
+    viewingChapterId: 'ch-1',
+    pinnedRef: '陆沉（主角）',
+    writingStage: 'plan',
+    rightTab: 'outline',
+    draftVersions: [
+      { id: 'v1', label: '初始手稿', paragraphs: [''] }
+    ],
+    activeVersionId: 'v1',
+    chapters: [
+      {
+        id: 'ch-1', num: 1, title: '第 1 章 · 第七具尸体', status: 'draft', words: 0,
+        ending: '死者主动在暗巷叫出陆沉的名字。',
+        outline: {
+          goal: '建立收尸杂役处境与读忆能力，章末抛下“活着的死者”悬念。',
+          beats: [
+            { text: '雨夜停尸房，展现底层处境', pace: '略写' },
+            { text: '接触第七具尸体，首次触发亡者记忆看清凶手', pace: '重点描写' },
+            { text: '回屋路上遇见“活着的死者”打招呼', pace: '戛然而止' }
+          ],
+          constraints: ['不解释能力完整来源', '不展开大段境界体系', '暂不暴露主角能力']
+        },
+        reviews: [
+          {
+            id: 'r-new-1', risk: 'high',
+            title: '新增状态确认：陆沉确认具备读取亡者记忆能力',
+            evidence: '“指尖刚触及死者的眉心，一段不属于他的雨夜画面骤然涌入识海。”',
+            oldState: '普通杂役，未知自身能力',
+            newState: '已确认触发读忆能力（仅陆沉知情）',
+            knower: '仅陆沉',
+            decision: 'pending', note: ''
+          },
+          {
+            id: 'r-new-2', risk: 'high',
+            title: '疑似过度推断：死者已确定是外门执事所杀',
+            evidence: '正文中主角只看见凶手袖口的丹房纹样，尚未实证执事本人行凶。',
+            oldState: '凶手身份存疑',
+            newState: 'AI 提议：确认外门执事为凶手',
+            knower: '陆沉',
+            decision: 'pending', note: ''
+          }
+        ]
+      },
+      {
+        id: 'ch-2', num: 2, title: '第 2 章 · 活着的死者（预规划）', status: 'planned', words: 0,
+        ending: '陆沉假装不认识对方，暗中记下其灵力波动异常。',
+        outline: { goal: '试探冒名者身份，保留危机感', beats: [], constraints: [] },
+        reviews: []
+      }
+    ],
+    planning: {
+      activeLayer: 'L4',
+      L1: { title, pitch, openQ, inherit, principles: [adopted, '来源：' + source].filter(Boolean) },
+      L2Nodes: [
+        { id: 'n1', title: '发现宗门以弟子炼丹的禁忌真相', certainty: '必须发生', target: '第一卷高潮' },
+        { id: 'n2', title: '师父发现主角读忆能力', certainty: '倾向发生', target: '第二卷' },
+        { id: 'n3', title: '主角多年后重返青玄宗', certainty: '备选方案', target: '未归属' }
+      ],
+      L3: { volume: '第一卷 · 宗门疑云', startState: '底层收尸杂役', goal: '揭开第一层秘密并自保', endState: '携残缺名单逃离宗门' },
+      arcs: [
+        { id: 'na1', title: '诡异的尸体', span: 5, startCh: 1, core: '触发读忆能力，发现“活着的死者”', requires: null, conflict: false },
+        { id: 'na2', title: '死人的功法', span: 7, startCh: 6, core: '借死者残忆学会隐匿秘术，获得初步自保', requires: 'na1', conflict: false },
+        { id: 'na3', title: '执法堂调查', span: 8, startCh: 13, core: '依靠隐匿秘术避开执法堂盘查', requires: 'na2', conflict: false }
+      ]
+    },
+    discussions: [
+      {
+        id: 'd-origin',
+        title: '开书来源记录（自动关联）',
+        archived: false,
+        linkedObjects: ['作品构想', '第 1 章'],
+        messages: [
+          { id: 'om1', role: 'ai', text: `本书由「${source}」创建。已带入选中核心创意，原讨论与其余方向继续留在「${p.name}」笔名下。`, time: '刚刚', isDecision: true, decisionSummary: '开书立项：' + pitch }
+        ]
+      }
+    ],
+    activeDiscussionId: 'd-origin',
+    world: [
+      {
+        id: 'w-lu', type: '人物', name: '陆沉',
+        publicFact: '青玄宗杂役房收尸弟子，性格谨慎。',
+        hiddenTruth: '具备接触尸体读取残忆的能力（不可提前暴露）。',
+        charKnowledge: '尚不知能力来源与代价。',
+        decisions: [{ label: '开书立项决定', discId: 'd-origin', msgId: 'om1', status: '生效中' }]
+      }
+    ],
+    styleSamples: [
+      { id: 'ns1', title: '试写版 A · 氛围慢热', content: '青玄宗的停尸房建在后山背阴处，常年弥漫着一股陈年石灰与草药混合的气味。陆沉提着油灯走进来时，檐角正滴着冷雨。', selected: false },
+      { id: 'ns2', title: '试写版 B · 强钩子直入（推荐）', content: '第七具尸体抬进停尸房时，陆沉的油灯忽地暗了一寸。指尖刚触及死者冰冷的眉心，一段不属于他的雨夜画面骤然涌入识海——凶手袖口绣着丹房赤纹。可半个时辰后，陆沉在回屋的暗巷里，听见那个死去的人笑着叫了他的名字。', selected: false }
+    ]
+  };
+
+  state.currentBookId = id;
+  const book = state.books[id];
+  book.qingxuan = source==='首页讨论 · 方向1' && p.id==='p-moyan' && /陆沉|青玄宗/.test(pitch);
+  if (!book.qingxuan) setupNewStory(book);
+  markCheck('a2');
+  closeModal();
+  toast(`已创建作品《${title}》，仅带入选中材料`);
+  navTo(source === '直接开始创作' ? 'write' : 'conceive');
+}
+function setupNewStory(b) {
+  const pl = b.planning;
+  const q = pl.L1.openQ || '谁会为这次决定付出代价？';
+  const first = b.chapters[0];
+  b.pinnedRef = '主角';
+  Object.assign(first,{
+    title:'第 1 章 · 赴约', ending:'约定的人没有来，桌上却多了一封信。',
+    outline:{goal:'从一次意外赴约切入，写出主角的第一个选择',beats:[{text:'约定落空，主角决定拆信',pace:'重点描写'}],constraints:[]}, reviews:[]
+  });
+  Object.assign(b.chapters[1],{title:'第 2 章 · 回信',ending:'主角决定回信。',outline:{goal:'追查来信的源头',beats:[],constraints:[]}});
+  pl.L2Nodes=[{id:'n1',title:q,certainty:'倾向发生',target:'第一卷末'}];
+  pl.L3={volume:'第一卷 · 初局',startState:'赴约前夕',goal:'找出失约的原因',endState:'主角作出第一次选择'};
+  pl.arcs = [
+    {id:'u1',title:'约定落空',core:'从赴约写到发现来信',span:3,startCh:1},
+    {id:'u2',title:'寻找来信人',core:'循信上的地址找人，试探谁在说谎',span:4,startCh:4,requires:'u1'},
+    {id:'u3',title:'第一次抉择',core:'用回信引出失约的真相',span:3,startCh:8,requires:'u2'}
+  ];
+  b.world=[{id:'lead',name:'主角',type:'人物',publicFact:'人物经历待定',hiddenTruth:'尚未设定',charKnowledge:'以本书已写内容为准',decisions:b.world[0].decisions}];
+  b.styleSamples=[
+    {id:'s1',title:'试写版 A · 环境起笔',content:'天色将晚，约定的桌边只剩一盏凉茶。杯底压着一封信。'},
+    {id:'s2',title:'试写版 B · 对话起笔',content:'“你迟到了。”隔壁桌的客人把信推来，“他刚走。”'}
+  ];
+}
+function openBlankBookModal() {
+  openBookPreviewModal({ title: '未命名作品', pitch: '跳过引导，直接进入空白第一章手写。', adopted: '按需补充设定', openQ: '自由发挥', source: '直接开始创作' });
+}
+
+function openBook(bookId, targetView = 'write') {
+  if (state.books[bookId]?.personaId !== state.currentPersonaId) return toast('请先切换到作品所属笔名');
+  state.currentBookId = bookId;
+  navTo(targetView);
+}
+
+/* =========================================================
+   2. LIBRARY VIEW & IMPORT OLD BOOK WIZARD (Path C)
+========================================================= */
+function renderLibrary() {
+  const p = currentPersona();
+  const myBooks = Object.values(state.books).filter(b => b.personaId === p.id);
+  document.getElementById('view-library').innerHTML = `
+    <div class="home-main scroll-y">
+      <div class="flex-between mb-12">
+        <div>
+          <h2 style="margin:0; font-size:18px;">书库 · ${p.name}</h2>
+          <div class="text-xs muted">每本书绑定一个创作身份，切换作品自动隔离故事事实、会话与参考引用。</div>
+        </div>
+        <div class="flex-row">
+          <button class="btn" onclick="openImportModal()">导入旧书</button>
+          <button class="btn primary" onclick="openBookPreviewModal({title:'新书暂定', pitch:'', source:'书库新建'})">+ 新建作品</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        ${myBooks.map(bk => `
+          <div class="card">
+            <div class="card-title">
+              <span>《${escapeText(bk.title)}》</span>
+              <span class="badge ${bk.imported?'info':'accent'}">${bk.status}</span>
+            </div>
+            <div class="text-xs sub mb-12">${escapeText(bk.planning.L1.pitch)}</div>
+            <div class="flex-between">
+              <span class="text-xs muted">${bk.wordCount} · ${bk.chapters.length} 章节</span>
+              <div class="flex-row">
+                <button class="btn sm" onclick="openBook('${bk.id}','conceive')">构思</button>
+                <button class="btn sm primary" onclick="openBook('${bk.id}','write')">进入写作</button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function openImportModal() {
+  if (state.currentPersonaId !== 'p-moyan') return toast('请切换到墨砚后导入样书');
+  openModal(`
+    <div class="modal-head"><span>导入旧书 · 核对资料与冲突</span><button class="btn xs" onclick="closeModal()">关闭</button></div>
+    <div class="modal-body">
+      <div class="card mb-12" style="background:var(--bg-paper);">
+        <div class="flex-between">
+          <strong>样本文件：《长夜斩星录_1-141章.txt》（108.4 万字）</strong>
+          <span class="badge ok">已识别 141 章</span>
+        </div>
+        <div class="text-xs sub mt-8">预计全书建档消耗：约 18.5 万 Tokens（预估 ¥2.40，遵守预算上限）。</div>
+      </div>
+
+      <div style="font-weight:600; margin-bottom:8px;">发现 1 处导入资料冲突（需作者核对，保留出处）</div>
+      <div class="grid-2">
+        <div class="card" style="background:var(--bg-paper);">
+          <div class="badge info mb-8">来源 A：旧大纲文档</div>
+          <div class="text-xs"><strong>裴清霜</strong>：霜城药阁客卿，第 140 章已离开霜城前往北境。</div>
+        </div>
+        <div class="card" style="background:var(--bg-paper); border-color:var(--accent);">
+          <div class="badge ok mb-8">来源 B：第 141 章定稿正文</div>
+          <div class="text-xs"><strong>裴清霜</strong>：仍留在霜城暗中观察，将在第 142 章递出赤阳散。</div>
+        </div>
+      </div>
+      <div class="mt-12">
+        <label class="text-xs sub">冲突处理方式</label>
+        <select class="select mt-8" id="importResolve">
+          <option value="B">以第 141 章定稿正文为准（推荐，旧大纲归档留痕）</option>
+          <option value="merge">合并两条并标记待确认</option>
+          <option value="hold">暂缓处理，导入后在世界空间核对</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn primary" onclick="confirmImportOldBook()">确认费用并接续第 142 章</button>
+    </div>
+  `);
+}
+
+function confirmImportOldBook() {
+  state.currentBookId = 'b-existing';
+  const bk = currentBook();
+  bk.viewingChapterId = bk.activeChapterId;
+  bk.rightTab = 'review';
+  markCheck('c1');
+  closeModal();
+  toast(`已核对《${bk.title}》，接续第 ${chapter().num} 章`);
+  navTo('write');
+}
+
+/* =========================================================
+   3. DISCUSS VIEW (Multi-topic, Branching, Traceability)
+========================================================= */
+const layers = {
+  L1: ['作品构想','spark'], L2: ['全书主线','route'], L3: ['分卷大纲','book'],
+  L4: ['剧情单元','layers'], L5: ['章节细纲','pen']
+};
+function discussion() {
+  const b = currentBook();
+  return b.discussions.find(d => d.id === b.activeDiscussionId);
+}
+function chapter(b = currentBook()) {
+  return b.chapters.find(c => c.id === b.activeChapterId);
+}
+function draft(b = currentBook()) {
+  return b.draftVersions.find(v => v.id === b.activeVersionId);
+}
+function currentArc(b) {
+  const plan = b.planning;
+  return plan.arcs.find(a => a.id === plan.selected) || plan.arcs[1] || plan.arcs[0];
+}
+function planSnapshot(b) {
+  return JSON.stringify(b.planning.arcs.map(a => [a.id, a.title, a.span, a.core]));
+}
+function rhythmAdvice(b, arc) {
+  const list = b.planning.arcs;
+  const index = list.indexOf(arc);
+  const previous = list[index - 1];
+  const next = list[index + 1];
+  if (arc.revised) return { reason: `「${arc.title}」已调整为 ${arc.span} 章。${arc.core}。建议把最后一个动作直接接到${next ? '「'+next.title+'」' : '卷末'}，让结果替代解释。` };
+  if (list.some(a => a.conflict)) return { reason: '前置情节尚未发生，请先恢复因果顺序，再推演节奏。' };
+  if (arc.id === 'a2') return {
+    reason: '「废院脱身」刚让沈砚拿到令牌，接下来是「北巷换防暗战」和「霜城出逃」。连续逃亡会让他始终被追着走。建议让他主动用令牌反击。',
+    core: '沈砚用令牌调开北巷守卫，故意报错换防时辰，循提前到场的追兵揪出内鬼',
+    cost: '删去一轮尾随，保留令牌可能被识破的压力。内鬼放出封城信号，逼出下一场逃亡。'
+  };
+  if (arc.id === 'na2') return {
+    reason: '「诡异的尸体」留下了活人的疑点，接着长篇练功会让疑点搁置。让陆沉边查边试，把练功变成一次冒险。',
+    core: '陆沉借死者残忆试用隐匿术，潜回停尸房核对名册，在盘查前找到被改写的死期',
+    cost: '压缩重复修炼，保留一次险些暴露的失败，让读者看到秘术的代价。'
+  };
+  const turn = {
+    a1: '沈砚用裂剑佯装力竭，引追兵跨进门槛，反手夺下令牌',
+    a3: '沈砚放出假出城路线，迫使内鬼亲自封门，趁乱出城时截获密信',
+    na1: '陆沉从残忆认出袖纹，回程却被死者叫住，立刻折返查验尸身',
+    na3: '陆沉用隐匿术避开盘查，故意留下半张假名册试探来人'
+  };
+  return {
+    reason: `「${arc.title}」要完成“${arc.core}”。${previous ? '承接「'+previous.title+'」的结果，' : '开场先给一个迫在眉睫的选择，'}把试探和行动放在同一场戏里。`,
+    core: turn[arc.id] || `${arc.core}。把两次试探合成一次当面对质，让对方先交出筹码`,
+    cost: `减少铺垫，保留一次失败的代价。${next ? '结尾直接引出「'+next.title+'」。' : '用选择的后果收束本卷。'}`
+  };
+}
+function advice(b, arc = currentArc(b)) {
+  const plan = b.planning;
+  const act = chapter(b);
+  const view = state.currentView;
+  if (view === 'world') {
+    const item = b.world.find(w => b.pinnedRef.startsWith(w.name)) || b.world[0];
+    return `围绕「${item.name}」写一处可见的动作。${item.publicFact} 让读者先从行动猜测动机，暂时保留人物不知道的部分。`;
+  }
+  if (view === 'style') return `我会保留「${b.styleSamples[0].title}」的第一个动作，再借第二版的节奏提早抛出疑问。先读一遍两版的首句，看看哪一句让你想翻页。`;
+  if (view === 'write') {
+    if (b.id === 'b-existing' && act.num === 142 && draft().id === 'v1') return '沈砚接过了瓷瓶。建议把是否服药的选择留到脚步声停在门外时，拿半刻钟的换防期限给他施压。';
+    return `第 ${act.num} 章要写“${act.outline.goal}”。先写一个能被旁人看见的选择，把动机留到行动之后再揭开。`;
+  }
+  switch (view === 'conceive' ? plan.activeLayer : 'L4') {
+    case 'L1': return `「${plan.L1.pitch || b.title}」最值得先试的是主角付出的代价。用「${plan.arcs[0].title}」做开场，让主角先失去一次退路。`;
+    case 'L2': return `「${plan.L2Nodes[0].title}」暂定在${plan.L2Nodes[0].target}。可以在「${arc.title}」埋一个有两种解释的物件，揭晓时再让它换一层含义。`;
+    case 'L3': return `这一卷要${plan.L3.goal}。让「${arc.title}」改变一次主角与对手的强弱关系，卷末才有理由走向“${plan.L3.endState}”。`;
+    case 'L5': return `围绕“${act.outline.goal}”，把「${act.outline.beats.at(-1)?.text || act.ending}」放到最后一段，停在动作上，下一章再给解释。`;
+    default: return rhythmAdvice(b, arc).reason;
+  }
+}
+function sendBookDisc(prompt) {
+  const b = currentBook();
+  const d = discussion();
+  const txt = (prompt ?? d.draft ?? '').trim();
+  if (!txt || d.archived) return;
+  if (!prompt) d.draft = '';
+  if (d.fresh) {
+    d.title = txt.slice(0,18);
+    d.fresh = false;
+  }
+  const arcs = b.planning.arcs;
+  const ordinal = txt.match(/第\s*([一二三123])\s*个?\s*(?:剧情)?单元/);
+  const n = ordinal && ('一二三'.indexOf(ordinal[1]) + 1 || Number(ordinal[1]));
+  const requested = arcs[n-1] || arcs.find(a => txt.includes(a.title));
+  const arc = requested || currentArc(b);
+  const adjust = requested || /调[整下]|改纲|太慢|有点拖|压缩|拖沓|精简/.test(txt);
+  if (requested) {
+    b.planning.selected = requested.id;
+    if (state.currentView==='conceive') b.planning.activeLayer='L4';
+  }
+  const response = { role: 'ai', text: advice(b, arc) };
+  if (adjust) {
+    const suggestion = rhythmAdvice(b,arc);
+    response.text = suggestion.reason;
+    if (suggestion.core) {
+      response.proposal = { ...suggestion, id: arc.id, before: planSnapshot(b), span: Math.max(1,arc.span - 1) };
+    }
+  } else if (b.viewingChapterId !== b.activeChapterId && /查|参考|上一章|141/.test(txt)) {
+    const ref = b.chapters.find(c => c.id === b.viewingChapterId);
+    response.text = `参考第 ${ref.num} 章的落点“${ref.ending}”，第 ${chapter(b).num} 章可用一个相反的细节表现变化。创作目标仍是第 ${chapter(b).num} 章。`;
+  }
+  d.messages.push({ role:'user', text:txt }, response);
+  d.focusMessage = null;
+  renderCurrentView();
+}
+function proposalControls(m, i) {
+  const p = m.proposal;
+  if (!p) return '';
+  const b = currentBook();
+  const arc = b.planning.arcs.find(a => a.id === p.id);
+  const status = p.status || (p.before !== planSnapshot(b) ? '规划已变化，请重新推演' : '');
+  if (status) return `<div class="proposal-result">${escapeText(status)} · ${escapeText(arc.title)}</div>`;
+  return `<button class="btn soft mt-8" onclick="previewArc(${i})">${icon('layers')} 预览调整 · ${arc.span} → ${p.span} 章</button>`;
+}
+function previewArc(index) {
+  const b = currentBook();
+  const p = discussion().messages[index].proposal;
+  if (p.status || p.before !== planSnapshot(b)) return renderCurrentView();
+  const arcs = b.planning.arcs;
+  const arc = arcs.find(a => a.id === p.id);
+  const delta = p.span - arc.span;
+  const affected = arcs.slice(arcs.indexOf(arc)+1);
+  openModal(`
+    <div class="modal-head">调整「${escapeText(arc.title)}」<button class="btn xs" onclick="closeModal()">关闭</button></div>
+    <div class="modal-body compare-plan">
+      <div class="muted">原计划 · ${arc.span} 章</div><p>${escapeText(arc.core)}</p>
+      <strong>建议 · 第 ${arc.startCh}–${arc.startCh+p.span-1} 章</strong><p>${escapeText(p.core)}</p>
+      <div class="muted">取舍与影响</div><p>${escapeText(p.cost)}</p>
+      ${affected.map(a => `<div>${escapeText(a.title)}　${a.startCh}–${a.startCh+a.span-1} → ${a.startCh+delta}–${a.startCh+a.span-1+delta} 章</div>`).join('')}
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="resolveArc(${index},false)">取消</button>
+    <button class="btn primary" onclick="resolveArc(${index},true)">采纳调整</button></div>`);
+}
+function resolveArc(index, adopt) {
+  const b = currentBook();
+  const d = discussion();
+  const p = d.messages[index].proposal;
+  closeModal();
+  if (p.status || p.before !== planSnapshot(b)) return renderCurrentView();
+  p.status = adopt ? '已采纳' : '已取消';
+  if (adopt) {
+    const arc = b.planning.arcs.find(a => a.id === p.id);
+    Object.assign(arc,{ span:p.span, core:p.core, revised:true });
+    b.planning.selected = arc.id;
+    recalculateArcs(b.planning);
+    markCheck('a3');
+    d.messages.push({ role:'ai', text:`已调整「${arc.title}」至第 ${arc.startCh}–${arc.endCh} 章，后续章号已同步。`, isDecision:true, decisionSummary:p.core });
+  }
+  renderCurrentView();
+}
+function toggleEditor() {
+  const b = currentBook();
+  b.closed ??= {};
+  b.closed[state.currentView] = !b.closed[state.currentView];
+  renderCurrentView();
+}
+function foldedEditor(b) {
+  return b.closed?.[state.currentView] || false;
+}
+function toggleEditorButton() {
+  const collapsed = foldedEditor(currentBook());
+  return `<button class="fold-editor" aria-expanded="${!collapsed}" title="${collapsed?'展开主编':'收起主编'}" onclick="toggleEditor()">${icon('panel')}${collapsed?'展开主编':''}</button>`;
+}
+function editorPanel(b) {
+  if (foldedEditor(b)) return `<aside class="slim">${toggleEditorButton()}</aside>`;
+  return `<aside class="col-right desk"><div class="pane-header"><span>${icon('chat')} 主编对话</span>${toggleEditorButton()}</div>${conversationMarkup(b)}</aside>`;
+}
+function conversationMarkup(b) {
+  const d = discussion();
+  const act = chapter(b);
+  const ref = b.chapters.find(c => c.id === b.viewingChapterId);
+  const arc = currentArc(b);
+  const plan = b.planning;
+  const planning = state.currentView === 'conceive';
+  const target = planning ? layers[plan.activeLayer][0] + (plan.activeLayer==='L4' ? ' · '+arc.title : '') : `第 ${act.num} 章`;
+  const archived = d.archived;
+  const history = ref.id !== act.id;
+  const last = d.messages.at(-1);
+  const intro = planning && !archived && (plan.activeLayer!=='L4' || last?.proposal?.id!==arc.id) && last?.text!==advice(b);
+  return `<div class="conversation">
+    <div class="topic-bar">
+      <select aria-label="讨论主题" onchange="selectBookDisc(this.value)">
+        ${b.discussions.map(t=>`<option value="${t.id}" ${t===d?'selected':''}>${escapeText(t.title)}</option>`).join('')}
+      </select>
+      <button title="新建主题" aria-label="新建主题" onclick="createBookDiscussion()">${icon('plus')}</button>
+    </div>
+    <div class="targets">
+      <span>${icon('pin')} 创作目标　<strong>第 ${act.num} 章</strong></span>
+      <span>${icon('book')} 参考　${history ? '第 '+ref.num+' 章 · ':''}${escapeText(b.pinnedRef.split('（')[0])}</span>
+      ${history ? `<button class="text-action" onclick="openBook('${b.id}');returnToActiveChapter()">返回第 ${act.num} 章</button>` : ''}
+    </div>
+    <div class="messages scroll-y">
+      ${d.messages.map((m,i)=>`
+        <article class="letter ${m.role} ${m.id && m.id===d.focusMessage?'located':''}">
+          <div class="sender">${m.role==='user'?currentPersona().name:'Wren 主编'}</div>
+          <div class="message-text">${escapeText(m.text)}</div>
+          ${m.isDecision?`<div class="decision-note">${icon('bookmark')} ${escapeText(m.decisionSummary)}</div>`:''}
+          ${proposalControls(m,i)}
+        </article>`).join('')}
+      ${intro ? `<div class="editor-note"><strong>${icon('spark')} ${escapeText(target)}</strong><p>${escapeText(advice(b))}</p></div>`:''}
+    </div>
+    ${archived?`<div class="compose"><button class="btn soft" onclick="toggleArchiveDisc('${d.id}')">恢复会话并续聊</button></div>`:`
+    <div class="compose">
+      ${planning && plan.activeLayer==='L4' && !arc.revised && !plan.arcs.some(a=>a.conflict) && !d.draft ? `<button class="text-action suggest" onclick="sendBookDisc('帮我调整「'+currentArc(currentBook()).title+'」的节奏')">${icon('spark')} 调整「${escapeText(arc.title)}」的节奏</button>`:''}
+      <div class="compose-box">
+        <textarea id="discInput" rows="2" aria-label="与本书主编讨论" placeholder="和主编聊聊${planning?escapeText(target):'这一章'}…" oninput="discussion().draft=this.value" onkeydown="if(event.key==='Enter' && !event.shiftKey && !event.isComposing){event.preventDefault();sendBookDisc()}">${escapeText(d.draft || '')}</textarea>
+        <div class="flex-between"><button class="text-action" onclick="chooseReference()">${icon('book')} 参考资料</button>
+        <button class="btn primary sm" onclick="sendBookDisc()">发送 ${icon('arrow')}</button></div>
+      </div>
+    </div>`}
+  </div>`;
+}
+function scrollConversation() {
+  const list = document.querySelector('.view-pane.active .messages');
+  if (!list) return;
+  const target = list.querySelector('.located');
+  if (target) target.scrollIntoView({block:'center'});
+  else list.scrollTop = list.scrollHeight;
+}
+function chooseReference() {
+  const b = currentBook();
+  openModal(`<div class="modal-head">固定参考资料<button class="btn xs" onclick="closeModal()">关闭</button></div>
+    <div class="modal-body">${b.world.map((w,i)=>`<button class="nav-row" onclick="pinWorldRef(${i});closeModal()">${escapeText(w.name)}<span>${w.type} ${icon('pin')}</span></button>`).join('')}
+    ${b.chapters.filter(c=>c.status==='finalized' && c!==chapter(b)).map(c=>`<button class="nav-row" onclick="closeModal();navTo('write');viewChapter('${c.id}');setWriteRightTab('assistant')">${c.title}${icon('book')}</button>`).join('')}</div>`);
+}
+function renderDiscuss() {
+  const b = currentBook();
+  const d = discussion();
+  document.getElementById('view-discuss').innerHTML = `
+    <aside class="col-left">
+      <div class="pane-header"><span>讨论主题</span><button class="btn xs" onclick="createBookDiscussion()">＋ 新建</button></div>
+      <div class="scroll-y desk-nav">${b.discussions.map(t=>`<button class="nav-row ${t===d?'active':''}" onclick="selectBookDisc('${t.id}')">${escapeText(t.title.replace('（已归档）',''))}${t.archived?'<span class="badge">归档</span>':''}</button>`).join('')}</div>
+    </aside>
+    <section class="col-center">
+      <div class="pane-header"><span>${icon('chat')} 主编对话</span>
+        <div class="flex-row">
+          <button class="btn xs" onclick="branchDiscussion()">创建备选分支</button>
+          <button class="btn xs" onclick="toggleArchiveDisc('${d.id}')">${d.archived?'恢复会话':'归档会话'}</button>
+          ${toggleEditorButton()}
+        </div>
+      </div>
+      ${foldedEditor(b) ? `<div class="archive-summary"><h2 class="plan-title">${escapeText(d.title)}</h2>${d.messages.filter(m=>m.isDecision).map(m=>`<p>${escapeText(m.decisionSummary)}</p>`).join('') || '尚无已记录的决定'}</div>` : conversationMarkup(b)}
+    </section>`;
+  scrollConversation();
+}
+function selectBookDisc(id) {
+  const b = currentBook();
+  b.activeDiscussionId = id;
+  discussion().focusMessage = null;
+  if (b.closed) b.closed[state.currentView] = false;
+  renderCurrentView();
+}
+function createBookDiscussion(branch=false) {
+  const b = currentBook();
+  const parent = discussion();
+  const id = 'd-' + b.discussions.length;
+  const messages = branch ? parent.messages.map(({proposal,...m})=>({...m})) : [];
+  messages.push({role:'ai',text:branch?'已保留原讨论。接下来可以推演另一种走法。':advice(b)});
+  b.discussions.unshift({id, title:branch?'备选 · '+parent.title:'新讨论', fresh:!branch, archived:false, messages});
+  selectBookDisc(id);
+}
+function branchDiscussion() { createBookDiscussion(true); }
+function toggleArchiveDisc(id) {
+  const d = currentBook().discussions.find(t=>t.id===id);
+  d.archived = !d.archived;
+  selectBookDisc(id);
+}
+function simulateProposalInDisc() {
+  openModal(`
+    <div class="modal-head"><span>资料修改提案 · 支持部分采用与依赖校验</span><button class="btn xs" onclick="closeModal()">关闭</button></div>
+    <div class="modal-body">
+      <div class="text-xs sub mb-12">作者提出“确定该角色为卧底”，主编整理出 4 项联动更新。你可以只采用前三项，第四项先留白。</div>
+      <label class="prop-item"><input type="checkbox" checked id="p1" /> <div><strong>1. 更新人物档案</strong><div class="text-xs sub">记录秘密身份，标记为“隐藏真相（早期章节不可见）”。</div></div></label>
+      <label class="prop-item"><input type="checkbox" checked id="p2" /> <div><strong>2. 更新秘密阵营关系</strong><div class="text-xs sub">关联幕后势力节点。</div></div></label>
+      <label class="prop-item"><input type="checkbox" checked id="p3" /> <div><strong>3. 更新全书核心秘密表</strong><div class="text-xs sub">供后续规划会话引用。</div></div></label>
+      <label class="prop-item"><input type="checkbox" id="p4" /> <div><strong>4. 锁定第二卷中段揭露计划</strong><div class="text-xs sub">取消勾选则揭露时间仍留白待定。</div></div></label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">搁置</button>
+      <button class="btn primary" onclick="applyPartialProposal()">采用所选项目</button>
+    </div>
+  `);
+}
+function applyPartialProposal() {
+  const c1 = document.getElementById('p1').checked;
+  const c4 = document.getElementById('p4').checked;
+  if (c4 && !c1) {
+    return toast('校验提示：第 4 项依赖第 1 项“更新人物档案”，请先勾选前提条目');
+  }
+  closeModal();
+  toast(c4 ? '已采用全部 4 项联动更新' : '已采用前三项，第四项揭露时间保持留白（早期正文仍遵守知情范围）');
+}
+
+/* =========================================================
+   4. CONCEIVE VIEW (5-Layer Planning, Drag Arcs, Impact Preview)
+========================================================= */
+let draggedArcIdx = null;
+
+function recalculateArcs(pl) {
+  const firstChapter = Math.min(...pl.arcs.map(arc => arc.startCh));
+  let cursor = firstChapter;
+  pl.arcs.forEach((a, idx) => {
+    a.startCh = cursor;
+    a.endCh = cursor + a.span - 1;
+    cursor = a.endCh + 1;
+    // Check causality conflict (if requires comes AFTER current arc)
+    if (a.requires) {
+      const reqIdx = pl.arcs.findIndex(x => x.id === a.requires);
+      a.conflict = reqIdx > idx;
+    } else {
+      a.conflict = false;
+    }
+  });
+}
+function renderConceive() {
+  const b = currentBook();
+  const pl = b.planning;
+  recalculateArcs(pl);
+  const conflict = pl.arcs.find(a=>a.conflict);
+  document.getElementById('view-conceive').innerHTML = `
+    <aside class="col-left">
+      <div class="pane-header">故事规划</div>
+      <div class="scroll-y desk-nav">
+        ${Object.entries(layers).map(([id,[label,glyph]])=>`
+          <button class="nav-row ${pl.activeLayer===id?'active':''}" onclick="setPlanLayer('${id}')">
+            ${icon(glyph)} ${label}
+          </button>`).join('')}
+      </div>
+      <div class="desk-actions">
+        <button class="btn" onclick="navTo('style')">${icon('pen')} 多版试写</button>
+        <button class="btn primary" onclick="navTo('write')">进入写作 ${icon('arrow')}</button>
+      </div>
+    </aside>
+    <section class="col-center">
+      <div class="pane-header"><span>${layers[pl.activeLayer][0]}</span>
+        <button class="btn xs" onclick="openImpactPreviewModal()">${icon('route')} 改纲推演</button>
+      </div>
+      <div class="plan-doc scroll-y">
+        ${conflict?`<div class="causality">「${conflict.title}」需要先完成「${pl.arcs.find(a=>a.id===conflict.requires).title}」<button class="btn xs" onclick="fixArcOrder()">恢复原顺序</button></div>`:''}
+        ${pl.warning ? `<p class="causality">${pl.warning}</p>` : ''}
+        ${renderPlanLayerContent(b)}
+      </div>
+    </section>
+    ${editorPanel(b)}`;
+  scrollConversation();
+}
+function selectArc(id) {
+  const b = currentBook();
+  b.planning.selected = id;
+  if (b.closed) b.closed.conceive=false;
+  renderConceive();
+}
+
+function renderPlanLayerContent(b) {
+  const pl = b.planning;
+  if (pl.activeLayer === 'L1') {
+    return `
+      <article class="book-concept">
+        <h2 class="plan-title">《${escapeText(pl.L1.title)}》</h2>
+        <p>${escapeText(pl.L1.pitch)}</p>
+        <h3>创作原则与禁忌</h3>
+        <ul>${pl.L1.principles.map(x => `<li>${escapeText(x)}</li>`).join('')}</ul>
+        ${pl.L1.inherit ? `
+          <h3>待讨论问题</h3>
+          <p>${escapeText(pl.L1.openQ || '暂未填写')}</p>
+          <h3>创作偏好继承方式</h3>
+          <p>${escapeText(pl.L1.inherit)}</p>
+        ` : ''}
+      </article>
+    `;
+  }
+  if (pl.activeLayer === 'L2') {
+    const opts = ['必须发生', '倾向发生', '备选方案', '暂时搁置'];
+    return `
+      <div class="text-xs sub mb-12">远期允许保留方向与未归属具体章节的精彩名场面，按四档确定度管理：</div>
+      ${pl.L2Nodes.map((n, i) => `
+        <div class="card mb-8">
+          <div class="flex-between">
+            <strong>${escapeText(n.title)}</strong>
+            <select class="select" style="width:auto; padding:3px 8px;" onchange="changeNodeCertainty(${i}, this.value)">
+              ${opts.map(o => `<option value="${o}" ${n.certainty===o?'selected':''}>${o}</option>`).join('')}
+            </select>
+          </div>
+          <div class="text-xs muted mt-8">暂定位置：${n.target}</div>
+        </div>
+      `).join('')}
+    `;
+  }
+  if (pl.activeLayer === 'L3') {
+    return `
+      <div class="card">
+        <div class="card-title">${pl.L3.volume}</div>
+        <div class="text-sm mb-8"><strong>开始状态：</strong>${pl.L3.startState}</div>
+        <div class="text-sm mb-8"><strong>本卷目标：</strong>${pl.L3.goal}</div>
+        <div class="text-sm"><strong>预期结束状态：</strong>${pl.L3.endState}</div>
+      </div>
+    `;
+  }
+  if (pl.activeLayer === 'L4') {
+    return `
+      <h2 class="plan-title">${pl.L3.volume}</h2>
+      <p class="muted">拖动单元调整顺序，选择单元与主编讨论。</p>
+      ${pl.arcs.map((a, idx) => `
+        <div class="arc-card ${currentArc(b)===a?'chosen':''} ${a.conflict?'conflict':''}" draggable="true"
+             onclick="if(!event.target.closest('button'))selectArc('${a.id}')"
+             ondragstart="draggedArcIdx=${idx}; event.dataTransfer.setData('text/plain','${a.id}'); this.classList.add('dragging')"
+             ondragend="draggedArcIdx=null; this.classList.remove('dragging')"
+             ondragover="event.preventDefault()"
+             ondrop="dropArc(${idx})">
+          <div class="arc-heading">
+            <button class="arc-name" onclick="selectArc('${a.id}')"><strong>${a.title}</strong></button>
+            <div class="arc-span">
+              <button class="btn" title="减少一章" aria-label="${a.title}减少一章" onclick="adjustArcSpan(${idx}, -1)">−</button>
+              <span>${a.span} 章</span>
+              <button class="btn" title="增加一章" aria-label="${a.title}增加一章" onclick="adjustArcSpan(${idx}, 1)">＋</button>
+            </div>
+          </div>
+          <p class="arc-core">${a.core}</p>
+          <span class="arc-range">第 ${a.startCh}–${a.endCh} 章</span>
+          ${a.revised ? '<span class="accepted">已调整</span>' : ''}
+          ${a.conflict ? '<strong class="arc-conflict">　因果冲突，缺少前置情节</strong>' : ''}
+        </div>
+      `).join('')}
+    `;
+  }
+  // L5
+  const act = b.chapters.find(c => c.id === b.activeChapterId) || b.chapters[0];
+  return `
+    <div class="card">
+      <div class="card-title">
+        <span>${act.title}</span>
+        <button class="btn sm primary" onclick="navTo('write')">进入本章写作</button>
+      </div>
+      <div class="text-sm mb-12"><strong>本章目标：</strong>${act.outline ? act.outline.goal : '待补充'}</div>
+      <div class="text-xs sub mb-8"><strong>剧情安排（优先表达详略意图，精细控制按需展开）：</strong></div>
+      ${(act.outline?.beats || []).map(bt => `
+        <div class="prop-item flex-between">
+          <span>${bt.text}</span>
+          <span class="badge accent">${bt.pace}</span>
+        </div>
+      `).join('')}
+      <div class="text-xs sub mt-12"><strong>本章限制：</strong>${(act.outline?.constraints || []).join('；') || '无'}</div>
+    </div>
+  `;
+}
+
+function setPlanLayer(l) { currentBook().planning.activeLayer = l; renderConceive(); }
+function changeNodeCertainty(idx, val) {
+  currentBook().planning.L2Nodes[idx].certainty = val;
+  toast(`已更新关键节点确定度为「${val}」`);
+}
+function adjustArcSpan(idx, delta) {
+  const a = currentBook().planning.arcs[idx];
+  a.span = Math.max(1, a.span + delta);
+  markCheck('a3');
+  toast('已调整剧情单元篇幅，后续章节估算范围已自动顺延');
+  renderConceive();
+}
+function dropArc(targetIdx) {
+  if (draggedArcIdx === null || draggedArcIdx === targetIdx) return;
+  const arr = currentBook().planning.arcs;
+  const [moved] = arr.splice(draggedArcIdx, 1);
+  arr.splice(targetIdx, 0, moved);
+  draggedArcIdx = null;
+  markCheck('a3');
+  renderConceive();
+  if (arr.some(a => a.conflict)) {
+    toast('警告：拖动后破坏了前置因果条件，已在右侧给出推演建议');
+  } else {
+    toast('已调整剧情单元顺序并重新顺延章节范围');
+  }
+}
+function fixArcOrder() {
+  const arr = currentBook().planning.arcs;
+  arr.sort((a, b) => a.id.localeCompare(b.id));
+  renderConceive();
+  toast('已恢复原因果顺序');
+}
+
+function openImpactPreviewModal() {
+  const b = currentBook();
+  const arc = currentArc(b);
+  const next = b.chapters.find(c=>c.status==='planned') || chapter(b);
+  const action = b.imported ? '给追兵一条假情报，换对方带路寻找内鬼' : b.qingxuan ? '与冒名者交换线索，留他作证' : '请送信人指路，以保密换取合作';
+  openModal(`<div class="modal-head">改纲推演 · 让对手成为潜在盟友<button class="btn xs" onclick="closeModal()">关闭</button></div>
+    <div class="modal-body compare-plan">
+      <strong>${next.title}</strong><p>${escapeText(next.outline.goal)} → ${action}</p>
+      <strong>${arc.title}</strong><p>${escapeText(arc.core)}。让盟友承担一次暴露的风险。</p>
+      <strong>卷末影响</strong><p>${escapeText(b.planning.L3.endState)}。补写对方愿意承担风险的动机。</p>
+    </div>
+    <div class="modal-foot"><button class="btn" id="keepIdea">保存为备选</button><button class="btn soft" id="nearPlan">只采用近期调整</button><button class="btn primary" id="allPlan">全部采用</button></div>`);
+  function apply(scope) {
+    const plan = b.planning;
+    if (scope === 'idea') {
+      plan.L2Nodes.push({title:action, certainty:'备选方案', target:arc.title});
+    } else {
+      next.outline.goal = action;
+      plan.warning = scope === 'near' ? '卷末待核对 · 盟友为何愿意承担风险？' : '';
+      if (scope === 'all') {
+        arc.core = action + '，盟友冒险掩护主角';
+        plan.L3.endState = '盟友为保全自身选择合作。' + plan.L3.endState;
+        arc.revised = true;
+      }
+    }
+    closeModal();
+    renderConceive();
+    toast(scope==='idea'?'已保存到全书主线的备选方案':'已更新规划');
+  }
+  document.getElementById('keepIdea').onclick=()=>apply('idea');
+  document.getElementById('nearPlan').onclick=()=>apply('near');
+  document.getElementById('allPlan').onclick=()=>apply('all');
+}
+
+/* =========================================================
+   5. WRITE VIEW (Stage-aware, Protected Draft, 4-Op Review)
+========================================================= */
+function renderWrite() {
+  prepareReviews();
+  const b = currentBook();
+  const act = b.chapters.find(c => c.id === b.activeChapterId);
+  const vw = b.chapters.find(c => c.id === b.viewingChapterId);
+  const isHistory = b.viewingChapterId !== b.activeChapterId;
+  const ver = b.draftVersions.find(v => v.id === b.activeVersionId) || b.draftVersions[0];
+
+  const highPending = (act.reviews || []).filter(r => r.risk === 'high' && r.decision === 'pending').length;
+
+  const stages = [
+    { id: 'plan', label: '构思' },
+    { id: 'draft', label: '写稿' },
+    { id: 'review', label: '审稿' },
+    { id: 'finalized', label: '已定稿' }
+  ];
+
+  const paragraphs = isHistory ? vw.paragraphs : ver.paragraphs;
+  const previous = b.chapters[b.chapters.indexOf(act) - 1];
+  const pinned = b.world.find(item => b.pinnedRef.startsWith(item.name)) || b.world[0];
+  const readOnly = isHistory || b.writingStage === 'finalized';
+  let primaryBtn = '';
+  if (isHistory) {
+    primaryBtn = `<button class="btn sm primary" onclick="returnToActiveChapter()">返回第 ${act.num} 章</button>`;
+  } else if (b.writingStage === 'plan') {
+    primaryBtn = `<button class="btn sm primary" onclick="startGenerateChapter()">确认并生成整章</button><button class="btn sm" onclick="enterReviewStage()">审阅手稿</button>`;
+  } else if (b.writingStage === 'draft') {
+    primaryBtn = `<button class="btn sm primary" onclick="enterReviewStage()">进入主编审稿</button>`;
+  } else if (b.writingStage === 'review') {
+    primaryBtn = highPending
+      ? `<button class="btn sm review-link" onclick="showPendingReviews()">高风险待处理 · ${highPending}</button>`
+      : `<button class="btn sm primary" onclick="finalizeChapter()">确认定稿并归档</button>`;
+  } else {
+    primaryBtn = `<button class="btn sm primary" onclick="advanceToNextChapter()">构思并开启下一章</button>`;
+  }
+
+  document.getElementById('view-write').innerHTML = `
+    <aside class="col-left">
+      <div class="pane-header"><span>卷章目录</span><span class="badge">${b.chapters.length} 章</span></div>
+      <div class="scroll-y" style="padding:8px; flex:1;">
+        ${b.chapters.map(ch => `
+          <button class="nav-row ${ch.id===vw.id?'active':''}" onclick="viewChapter('${ch.id}')">
+            <span>${ch.title.replace('（预规划）', '')}</span>
+            <span class="chapter-state">${ch.id === act.id ? stageLabels[b.writingStage] : ch.status === 'finalized' ? '已定稿' : '规划中'}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="pinned">
+        <span class="text-xs muted">固定参考</span>
+        <div class="flex-between">
+          <span>${b.pinnedRef}</span>
+          <button class="btn xs" onclick="navTo('world')">查看</button>
+        </div>
+
+      </div>
+    </aside>
+
+    <section class="col-center">
+      <div class="stage-bar">
+        ${isHistory ? `
+          <div class="flex-between">
+            <span>只读回看　·　创作目标为第 ${act.num} 章</span>
+            ${primaryBtn}
+          </div>
+        ` : `
+          <div class="stage-steps">
+            ${stages.map(s => `<span class="stage-step ${b.writingStage===s.id?'current':''}">${s.label}</span>`).join('<span class="muted">›</span>')}
+          </div>
+          <div class="stage-tools">
+            ${!readOnly ? `
+              <select class="select" aria-label="手稿版本" title="${ver.label}" onchange="switchDraftVersion(this.value)">
+                ${b.draftVersions.map(v => `<option value="${v.id}" ${v.id===ver.id?'selected':''}>${v.label}</option>`).join('')}
+              </select>
+              <button class="btn xs" onclick="createNewDraftVersion()" title="保留当前手稿，另起一版供对比">另起一版</button>
+              <button class="btn xs" onclick="openRewriteModal()">划词改写</button>
+            ` : ''}
+            ${primaryBtn}
+          </div>
+        `}
+      </div>
+
+      <div class="paper-wrap">
+        <div class="paper-scroll scroll-y">
+          <div class="paper-sheet">
+            <h1 class="paper-title">${vw.title}</h1>
+            <div class="prose-editor" id="proseArea">
+              ${paragraphs.map((para, idx) => `
+                <p class="prose-p ${readOnly?'readonly':''}" id="para-${idx}" data-para="${idx}" contenteditable="${readOnly?'false':'plaintext-only'}"
+                  oninput="updatePara(${idx}, this, event)" oncompositionend="finishComposition(this)" >${isHistory?escapeText(para):annotate(para,idx)}</p>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        ${state.splitOpen ? `
+          <div class="split-ref">
+            <div class="pane-header"><span>对照资料</span><button class="btn xs" onclick="toggleSplit()">关闭</button></div>
+            <div class="scroll-y" style="padding:14px; font-size:12.5px;">
+              <div class="card mb-8">
+                <div class="card-title">${previous ? previous.title + " · 落点" : "本章目标"}</div>
+                <div class="text-xs sub">${previous ? previous.ending : act.outline?.goal}</div>
+              </div>
+              <div class="card">
+                <div class="card-title">固定参考 · ${b.pinnedRef}</div>
+                <div class="text-xs sub">${pinned.publicFact}</div>
+
+              </div>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="status-footer">
+        <span id="paperWords">${paragraphs.join('').length} 字</span>
+        <span>${readOnly ? '只读' : '已自动保存　·　手稿保护已开启'}</span>
+      </div>
+    </section>
+
+    ${state.splitOpen?'':foldedEditor(b)?`<aside class="slim">${toggleEditorButton()}</aside>`:`
+      <aside class="col-right desk">
+        <div class="pane-header">
+          <div class="review-tabs">
+            ${[['outline','大纲'],['review','审稿'],['assistant','主编']].map(([id,label])=>`
+              <button class="${b.rightTab===id?'active':''}" onclick="setWriteRightTab('${id}')">${label}${id==='review'&&highPending?`<small>${highPending}</small>`:''}</button>
+            `).join('')}
+          </div>
+          ${toggleEditorButton()}
+        </div>
+        ${b.rightTab==='assistant'?conversationMarkup(b):`
+          <div class="scroll-y inspector">${b.rightTab==='outline'?renderWriteOutlineTab(act):renderWriteReviewTab(act, highPending)}</div>`}
+      </aside>`}
+  `;
+  restoreWritingPosition(ver, vw, isHistory);
+  scrollConversation();
+}
+
+function renderWriteOutlineTab(act) {
+  return `
+    <div class="card mb-12">
+      <div class="card-title">本章创作意图</div>
+      <div class="text-xs sub">${act.outline ? act.outline.goal : '暂无大纲'}</div>
+    </div>
+    <div class="card mb-12">
+      <div class="card-title">剧情安排</div>
+      ${(act.outline?.beats || []).map(bt => `
+        <div class="flex-between text-xs" style="padding:5px 0; border-bottom:1px solid var(--border);">
+          <span>${bt.text}</span>
+          <span class="badge accent">${bt.pace}</span>
+        </div>
+      `).join('') || '<div class="text-xs muted">自由手写中</div>'}
+    </div>
+    <div class="card">
+      <div class="card-title">本章约束与信息隔离</div>
+      <div class="text-xs sub">${(act.outline?.constraints || ['遵守已定稿事实']).join('<br/>')}</div>
+    </div>
+  `;
+}
+
+function showPendingReviews() {
+  if (state.immersive) toggleImmersive();
+  if (state.splitOpen) toggleSplit();
+  setWriteRightTab('review');
+  document.querySelector('.review-card.high:not(.resolved)')?.scrollIntoView({ block: 'nearest' });
+}
+
+// Each draft owns its decisions and the exact text ranges used as evidence.
+const evidenceRules = {
+  'rev-1': [/沈砚伸手接过瓷瓶[^。]*。/, /赤阳散[^。]*三[个]?时辰/],
+  'rev-2': [/一道细微裂痕[^，。]*/, /才过了一夜[^。”]*。?/],
+  'rev-3': [/裴清霜未推门[^：。]*/],
+  'r-new-1': [/指尖刚触及[^。—]*识海/],
+  'r-new-2': [/凶手袖口[^，。—]*/]
+};
+const reviewTitles = {
+  'rev-1':'沈砚服下赤阳散了吗？', 'rev-2':'听雪剑的裂痕何时出现？', 'rev-3':'递药时，给对话一次停顿',
+  'r-new-1':'陆沉第一次读到亡者记忆', 'r-new-2':'袖纹能证明凶手身份吗？'
+};
+const reviewHints = {
+  'rev-1':'只写了接药、收起，三时辰是裴清霜的说法。请核对是否服药。',
+  'rev-2':'前文写裂痕初现，后文却说过了一夜。请核对两处时间。',
+  'rev-3':'可在开口前加一个侧耳听声的动作。',
+  'r-new-1':'确认这次读忆的知情范围。', 'r-new-2':'纹样是线索，仍需查证身份。'
+};
+function prepareReviews() {
+  const act = chapter();
+  const v = draft();
+  act.templates ??= act.reviews || [];
+  if (!v.reviews || v.needsReviewScan) {
+    v.reviews = [];
+    v.needsReviewScan = false;
+    for (const item of act.templates) {
+      const ranges = [];
+      for (const pattern of evidenceRules[item.id]) {
+        const idx = v.paragraphs.findIndex(p=>pattern.test(p));
+        if (idx < 0) continue;
+        const match = v.paragraphs[idx].match(pattern);
+        ranges.push({idx,start:match.index,end:match.index+match[0].length});
+      }
+      if (ranges.length === evidenceRules[item.id].length) {
+        v.reviews.push({...item,ranges});
+      }
+    }
+  }
+  act.reviews = v.reviews;
+}
+function annotate(text,idx) {
+  if (currentBook().writingStage !== 'review') return escapeText(text);
+  const marks = draft().reviews.flatMap(r=>r.ranges.filter(a=>a.idx===idx).map(a=>({...a,r})));
+  let html = '';
+  let offset = 0;
+  for (const {start,end,r} of marks.sort((a,b)=>a.start-b.start)) {
+    if (start < offset || start===end) continue;
+    const hint = r.changed ? '原文已修改，请复核这条意见' : reviewHints[r.id];
+    html += escapeText(text.slice(offset,start));
+    html += `<span class="annotation ${r.risk} ${r.decision==='pending'?'':'settled'}" data-review="${r.id}" aria-label="${escapeText(hint)}" onmouseenter="explainAnnotation(this,event)" onmouseleave="dismissHint()" onclick="fromText('${r.id}')">${escapeText(text.slice(start,end))}</span>`;
+    offset = end;
+  }
+  return html + escapeText(text.slice(offset));
+}
+function renderWriteReviewTab(act,highPending) {
+  const v = draft();
+  const archived = currentBook().writingStage==='finalized';
+  const decisions = {pending:'待处理',confirm:'已确认',fix:'已修正',reject:'已否决'};
+  const actions = {confirm:'确认',fix:'修正',reject:'否决',edit:'修改正文'};
+  const pending = act.reviews.filter(r=>r.decision==='pending' && !archived);
+  const done = act.reviews.filter(r=>!pending.includes(r));
+  function card(r) {
+    const resolved = done.includes(r);
+    return `<article id="opinion-${r.id}" class="review-card ${r.risk} ${resolved?'resolved':''} ${v.located===r.id?'located':''}" onclick="if(!event.target.closest('button'))locateReview('${r.id}')">
+      <div class="flex-between text-xs">
+        <span class="review-risk">${r.risk==='high'?'高风险':'行文建议'}</span>
+        <span class="review-state">${archived && r.decision==='pending'?'未采纳':r.changed && !resolved?'原文已改 · 待复核':decisions[r.decision]}</span>
+      </div>
+      <h3><button onclick="locateReview('${r.id}')">${reviewTitles[r.id]} ${icon('arrow')}</button></h3>
+      ${r.ranges.map((a,i)=>`<button class="quote-link" onclick="locateReview('${r.id}',${i})"><small>第 ${a.idx+1} 段</small> ${escapeText(v.paragraphs[a.idx].slice(a.start,a.end) || '该处原文已删除，请复核')}</button>`).join('')}
+      <div class="sub">原状态　${escapeText(r.oldState)}</div>
+      <div class="sub">${r.decision==='fix'?'修正后':'建议'}　<span class="review-value">${escapeText(reviewProposal(r))}</span></div>
+      ${r.knower!=='-'?`<div class="sub">知情人　${escapeText(r.knower)}</div>`:''}
+      ${archived?'':`<div class="review-actions">${Object.entries(actions).map(([key,label])=>`<button class="btn xs" aria-pressed="${key===r.decision}" onclick="handleReview('${r.id}','${key}')">${label}</button>`).join('')}</div>`}
+    </article>`;
+  }
+  if (!act.reviews.length) return '<p class="muted">当前手稿暂无匹配的审稿意见。</p>';
+  return `${pending.map(card).join('')}
+    ${!highPending && !archived?'<p class="cleared">高风险事项已处理完毕</p>':''}
+    ${done.length?`<details class="handled"><summary>已处理 · ${done.length}</summary>${done.map(card).join('')}</details>`:''}`;
+}
+function highlightOpinion(id) {
+  const card = document.getElementById('opinion-'+id);
+  if (!card) return;
+  const group = card.closest('details');
+  if (group) group.open=true;
+  document.querySelectorAll('.review-card.located').forEach(c=>c.classList.remove('located'));
+  card.classList.add('located');
+  card.scrollIntoView({block:'nearest'});
+}
+function dismissHint() {
+  document.querySelector('.evidence-tip')?.remove();
+}
+function explainAnnotation(mark,event) {
+  dismissHint();
+  if (state.immersive) return;
+  const tip=document.createElement('div');
+  tip.className='evidence-tip';
+  tip.role='tooltip';
+  tip.textContent=mark.getAttribute('aria-label');
+  document.body.append(tip);
+  tip.style.left=Math.max(8,Math.min(event.clientX-30,innerWidth-tip.offsetWidth-10))+'px';
+  tip.style.top=(event.clientY>tip.offsetHeight+24 ? event.clientY-tip.offsetHeight-20 : event.clientY+22)+'px';
+}
+document.addEventListener('scroll',dismissHint,true);
+document.addEventListener('pointerdown',dismissHint,true);
+document.addEventListener('keydown',dismissHint);
+function fromText(id) {
+  const b = currentBook();
+  draft().located=id;
+  if (state.immersive) toggleImmersive();
+  if (state.splitOpen) toggleSplit();
+  if (foldedEditor(b) || b.rightTab!=='review') setWriteRightTab('review');
+  highlightOpinion(id);
+  markEvidence(id);
+}
+function markEvidence(id) {
+  document.querySelectorAll('.prose-p').forEach(p=>{
+    p.classList.toggle('highlight',!!p.querySelector(`[data-review="${id}"]`));
+  });
+}
+function locateReview(id, index, edit=false) {
+  const b = currentBook();
+  const v = draft();
+  const r = v.reviews.find(r=>r.id===id);
+  const a = r.ranges[index ?? (id==='rev-2'?1:0)];
+  v.located = id;
+  if (b.viewingChapterId!==b.activeChapterId) returnToActiveChapter();
+  const para = document.getElementById('para-'+a.idx);
+  markEvidence(id);
+  para.classList.add('highlight');
+  para.scrollIntoView({block:'center'});
+  highlightOpinion(id);
+  if (edit) {
+    restoreCaret(para, a.start, a.start);
+    toast('已定位原文，手改后请复核相关意见');
+  }
+}
+function viewChapter(chId) {
+  const b = currentBook();
+  const ch = b.chapters.find(c => c.id === chId);
+  if (ch.status === 'planned') {
+    toast('当前章尚未定稿，可提前筹划后续章细纲；正式整章生成需等待当前章定稿');
+    navTo('conceive');
+    setPlanLayer('L5');
+    return;
+  }
+  b.viewingChapterId = chId;
+  if (chId !== b.activeChapterId) markCheck('c2');
+  updateTopbar();
+  renderWrite();
+}
+function returnToActiveChapter() {
+  const b = currentBook();
+  b.viewingChapterId = b.activeChapterId;
+  toast('已返回当前创作章，选区与输入草稿已保留');
+  updateTopbar();
+  renderWrite();
+}
+function rememberCaret() {
+  const selection = getSelection();
+  if (!selection.rangeCount || state.currentView!=='write') return;
+  const range = selection.getRangeAt(0);
+  const para = range.startContainer.parentElement?.closest('.prose-p') || range.startContainer.closest?.('.prose-p');
+  if (!para?.isContentEditable || !para.contains(range.endContainer)) return;
+  const before = document.createRange();
+  before.selectNodeContents(para);
+  before.setEnd(range.startContainer,range.startOffset);
+  const start = before.toString().length;
+  draft().caret={idx:Number(para.dataset.para),start,end:start+range.toString().length};
+}
+document.addEventListener('selectionchange',rememberCaret);
+document.addEventListener('pointerdown', rememberCaret, true);
+function restoreCaret(para,start,end) {
+  if (!para?.isContentEditable) return;
+  function point(offset) {
+    const walker = document.createTreeWalker(para,NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node=walker.nextNode())) {
+      if (offset<=node.length) return [node,offset];
+      offset-=node.length;
+    }
+    return [para,para.childNodes.length];
+  }
+  para.focus({preventScroll:true});
+  const range = document.createRange();
+  range.setStart(...point(start));
+  range.setEnd(...point(end));
+  getSelection().removeAllRanges();
+  getSelection().addRange(range);
+}
+function restoreWritingPosition(v,viewed,history) {
+  const paper = document.querySelector('.paper-scroll');
+  const owner = history ? viewed : v;
+  const caret = v.caret;
+  if (!history && caret) restoreCaret(document.getElementById('para-'+caret.idx),caret.start,caret.end);
+  paper.scrollTop=owner.top || 0;
+  paper.onscroll=()=>{owner.top=paper.scrollTop};
+  const inspector = document.querySelector('.inspector');
+  if (inspector) {
+    const tab = currentBook().rightTab;
+    v.offsets ??= {};
+    inspector.scrollTop=v.offsets[tab] || 0;
+    inspector.onscroll=()=>{v.offsets[tab]=inspector.scrollTop};
+  }
+  if (!history && v.located) markEvidence(v.located);
+}
+// Move unaffected evidence with the edit. Only ranges intersecting the change reopen.
+function updateEvidence(v,idx,oldText,text) {
+  let start=0;
+  while (start<oldText.length && oldText[start]===text[start]) start++;
+  let end=oldText.length;
+  const delta=text.length-oldText.length;
+  while (end>start && end+delta>start && oldText[end-1]===text[end+delta-1]) end--;
+  for (const r of v.reviews) {
+    for (const range of r.ranges) {
+      if (range.idx!==idx) continue;
+      if (start===end && start===range.start) {
+        range.end+=delta;
+      } else if (end<=range.start) {
+        range.start+=delta;
+        range.end+=delta;
+        continue;
+      } else if (start>=range.end) {
+        continue;
+      } else {
+        range.start=Math.min(range.start,start);
+        range.end=Math.max(end,range.end)+delta;
+      }
+      r.changed=true;
+      r.decision='pending';
+    }
+  }
+}
+function updatePara(idx,para,event) {
+  const b=currentBook();
+  const v=draft();
+  if (b.viewingChapterId!==b.activeChapterId || b.writingStage==='finalized') return;
+  const text=para.innerText;
+  if (v.paragraphs[idx]===text) return;
+  if (b.writingStage!=='review' && !v.reviews.some(r=>r.decision!=='pending')) {
+    v.needsReviewScan=true;
+  }
+  updateEvidence(v,idx,v.paragraphs[idx],text);
+  v.paragraphs[idx]=text;
+  document.getElementById('paperWords').textContent=v.paragraphs.join('').length+' 字';
+  if (!event.isComposing) finishComposition(para);
+}
+function finishComposition(para) {
+  const b=currentBook();
+  if (!para.isConnected || b.writingStage!=='review') return;
+  const v=draft();
+  const idx=Number(para.dataset.para);
+  rememberCaret();
+  const html=annotate(v.paragraphs[idx],idx);
+  if (para.innerHTML!==html) {
+    const top=para.closest('.paper-scroll').scrollTop;
+    para.innerHTML=html;
+    if (v.caret?.idx===idx) restoreCaret(para,v.caret.start,v.caret.end);
+    para.closest('.paper-scroll').scrollTop=top;
+  }
+  const count=v.reviews.filter(r=>r.risk==='high' && r.decision==='pending').length;
+  const btn=document.querySelector('.stage-tools .btn:last-child');
+  btn.classList.toggle('review-link',!!count);
+  btn.classList.toggle('primary',!count);
+  btn.textContent=count?'高风险待处理 · '+count:'确认定稿并归档';
+  btn.onclick=count?showPendingReviews:finalizeChapter;
+  const tab=document.querySelector('.review-tabs button:nth-child(2)');
+  if (tab) tab.innerHTML='审稿'+(count?`<small>${count}</small>`:'');
+  const inspector=document.querySelector('.inspector');
+  if (inspector && b.rightTab==='review') {
+    const top=inspector.scrollTop;
+    const open=inspector.querySelector('.handled')?.open;
+    inspector.innerHTML=renderWriteReviewTab(chapter(),count);
+    if (open && inspector.querySelector('.handled')) inspector.querySelector('.handled').open=true;
+    inspector.scrollTop=top;
+  }
+}
+function setWriteRightTab(tab) {
+  const b = currentBook();
+  if (b.closed) b.closed.write = false;
+  b.rightTab = tab;
+  renderWrite();
+}
+function addVersion(label, paragraphs) {
+  const b = currentBook();
+  const id = 'v' + (b.draftVersions.length + 1);
+  b.draftVersions.push({id, label, paragraphs});
+  b.activeVersionId = id;
+  b.writingStage = 'draft';
+  b.viewingChapterId = b.activeChapterId;
+}
+function startGenerateChapter() {
+  const b = currentBook();
+  const act = chapter();
+  if (b.writingStage !== 'plan' || act.id !== b.viewingChapterId) return;
+  let paragraphs;
+  if (b.imported) {
+    paragraphs = act.num === 143 ? [
+      '窗外的人抬手欲叩，沈砚却先一步推开了门。听雪剑斜斜点地，剑尖在砖面拖出细长的白印。',
+      '“走不动了？”那人果然跨过门槛。沈砚忽地收剑，剑穗绕住对方腰间的铜牌，轻轻一扯。',
+      '北巷的更鼓恰在此刻响起。令牌入手，还有半刻钟。'
+    ] : [b.styleSamples[0].content,b.styleSamples[1].content];
+  } else if (b.qingxuan) {
+    paragraphs = act.num === 1 ? [
+      '雨夜的停尸房渗着石灰与冷铁的气味。陆沉提着昏黄油灯走近第七具尸体，指尖刚触及死者眉心，一段不属于他的雨夜记忆骤然涌入识海。',
+      '记忆里，凶手袖口绣着丹房赤纹，抬手封死了死者的灵脉。陆沉猛地抽回手，掌心全是冷汗。',
+      '半个时辰后，陆沉在暗巷转角停下脚步。灯影下，那个本应躺在停尸房里的外门弟子正转过身，笑着叫出了他的名字。'
+    ] : ['陆沉捏紧了灯柄。来人走过水洼，竟没有溅起一点泥星。','“师兄，昨晚落在我这儿的东西，还要么？”他试探着问。'];
+  } else {
+    paragraphs = act.num === 1 ? [b.styleSamples[0].content,'拆开信封，落款竟是明天。'] : ['回信只写了四个字。','“明天见面。”'];
+  }
+  addVersion(`主编起草 · 第 ${act.num} 章`,paragraphs);
+  toast('已另存主编稿，可切回原手稿');
+  renderWrite();
+}
+function createNewDraftVersion() {
+  addVersion('备选版本 ' + currentBook().draftVersions.length,[...draft().paragraphs]);
+  renderWrite();
+}
+function switchDraftVersion(vid) {
+  const b = currentBook();
+  b.activeVersionId = vid;
+  if (b.writingStage==='plan' && draft().paragraphs.join('')) b.writingStage='draft';
+  renderWrite();
+}
+function openRewriteModal() {
+  const v = draft();
+  const pos = v.caret;
+  if (!pos || pos.start===pos.end) return toast('请先在同一段中选中要改写的文字');
+  const text = v.paragraphs[pos.idx];
+  const original = text.slice(pos.start,pos.end);
+  openModal(`<div class="modal-head">划词改写<button class="btn xs" onclick="closeModal()">关闭</button></div>
+    <div class="modal-body"><p class="evidence-quote">${escapeText(original)}</p>
+    <label>替换为<textarea class="textarea mt-8" id="rewriteInput" rows="4">${escapeText(original.replace(/忽然|忽地|不由得/g,''))}</textarea></label>
+    <label class="flex-row mt-8"><input type="checkbox" id="learnFromEdit">将这次改法加入待确认偏好</label></div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal()">取消</button><button class="btn primary" id="confirmRewrite">替换选区</button></div>`);
+  document.getElementById('confirmRewrite').onclick=()=>{
+    if (draft()!==v || v.paragraphs[pos.idx]!==text) return toast('原文已变化，请重新选择');
+    const value=document.getElementById('rewriteInput').value;
+    const updated=text.slice(0,pos.start)+value+text.slice(pos.end);
+    if (updated===text) return closeModal();
+    updateEvidence(v,pos.idx,text,updated);
+    v.paragraphs[pos.idx]=updated;
+    v.caret={...pos,end:pos.start+value.length};
+    if (document.getElementById('learnFromEdit').checked) currentPersona().candidates.unshift({
+      id:'c-'+Date.now(),text:'沿用这次局部改写的表达方式',evidence:'来自本书的划词改写',status:'pending'
+    });
+    closeModal();
+    updateTopbar();
+    renderWrite();
+  };
+}
+function enterReviewStage() {
+  const b = currentBook();
+  if (!draft().paragraphs.join('').trim()) return toast('请先写入本章正文');
+  if (b.closed) b.closed.write=false;
+  b.writingStage = 'review';
+  b.rightTab = 'review';
+  updateTopbar();
+  renderWrite();
+}
+function reviewProposal(review) {
+  return review.decision === 'fix' ? review.newState : review.newState.replace(/^AI\s*(提议|建议)：/, '');
+}
+
+function openReviewCorrection(review) {
+  openModal(`
+    <div class="modal-head">修正审稿提议<button class="btn xs" onclick="closeModal()">关闭</button></div>
+    <div class="modal-body">
+      <label for="reviewProposal">提议</label>
+      <textarea class="textarea mt-8 mb-12" id="reviewProposal" rows="3" required></textarea>
+      <label for="reviewKnower">知情人</label>
+      <input class="input mt-8" id="reviewKnower" required />
+    </div>
+    <div class="modal-foot">
+      <span role="alert" id="reviewError"></span>
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn primary" id="saveReviewCorrection">保存修正</button>
+    </div>
+  `);
+  const proposal = document.getElementById('reviewProposal');
+  const knower = document.getElementById('reviewKnower');
+  proposal.value = reviewProposal(review);
+  knower.value = review.knower;
+  proposal.focus();
+  document.getElementById('saveReviewCorrection').onclick = () => {
+    const newState = proposal.value.trim();
+    const people = knower.value.trim();
+    if (!newState || !people) {
+      document.getElementById('reviewError').textContent = newState ? '请填写知情人' : '请填写提议';
+      (newState ? knower : proposal).focus();
+      return;
+    }
+    closeModal();
+    handleReview(review.id, 'fix', { newState, knower: people });
+  };
+}
+
+function handleReview(revId, action, correction) {
+  const b = currentBook();
+  if (b.writingStage==='finalized') return;
+  const rev = draft().reviews.find(r=>r.id===revId);
+  if (action==='edit') return locateReview(revId,undefined,true);
+  if (action==='fix') {
+    if (!correction) return openReviewCorrection(rev);
+    Object.assign(rev,correction);
+  }
+  rev.decision=action;
+  draft().located=null;
+  if (action==='reject' || action==='fix') markCheck('c3');
+  markCheck('a5');
+  renderWrite();
+  toast({confirm:'已确认，待定稿',fix:'已保存修正与知情人',reject:'已否决该提议'}[action]);
+}
+
+function finalizeChapter() {
+  const b = currentBook();
+  const act = b.chapters.find(c => c.id === b.activeChapterId);
+  if (b.viewingChapterId !== act.id || b.writingStage !== 'review') return;
+  if (!draft().paragraphs.join('').trim()) return toast('请先写入本章正文');
+  if (act.reviews.some(r => r.risk === 'high' && r.decision === 'pending')) return showPendingReviews();
+  act.versions = b.draftVersions;
+  act.paragraphs = [...b.draftVersions.find(v => v.id === b.activeVersionId).paragraphs];
+  act.status = 'finalized';
+  b.writingStage = 'finalized';
+  markCheck('a5');
+  markCheck('c4');
+  toast(`《${b.title}》${act.title}  已定稿，可继续下一章。`);
+  updateTopbar();
+  renderWrite();
+}
+
+function advanceToNextChapter() {
+  const b = currentBook();
+  const next = b.chapters.find(c => c.status === 'planned');
+  if (next) {
+    next.status = 'draft';
+    next.title = next.title.replace('（预规划）', '');
+    b.activeChapterId = next.id;
+    b.viewingChapterId = next.id;
+    b.writingStage = 'plan';
+    b.rightTab = 'outline';
+    b.draftVersions = [{ id: 'v1', label: '当前手稿', paragraphs: [''] }];
+    b.activeVersionId = 'v1';
+    toast(`已开启 ${next.title}，继承上一章已定稿事实`);
+    updateTopbar();
+    renderWrite();
+  } else {
+    toast('已到当前规划末尾，请前往构思空间推进下一剧情单元');
+  }
+}
+
+function simulateInterruptedGen() {
+  const b = currentBook();
+  state.interruptedTask = {
+    bookId: b.id,
+    title: `《${b.title}》整章生成`,
+    doneWords: 1820,
+    cost: '0.18'
+  };
+  markCheck('c5');
+  toast('已模拟网络断流中断！请在走查指南中点击「模拟重启」验证不自动重跑/不重复计费');
+  updateTopbar();
+}
+
+function resumeInterruptedTask() {
+  const t = state.interruptedTask;
+  state.interruptedTask = null;
+  toast(`已从断点（${t.doneWords} 字）继续完成剩余生成，已完成部分无重复执行与重复扣费`);
+  updateTopbar();
+  if (t.bookId) openBook(t.bookId, 'write');
+}
+
+/* =========================================================
+   6. WORLD VIEW (Facts vs Hidden Truth & Reverse Lookup)
+========================================================= */
+function renderWorld() {
+  const b = currentBook();
+  document.getElementById('view-world').innerHTML = `
+    <section class="col-center">
+      <div class="pane-header"><span>${icon('book')} 世界档案</span><span class="muted">${b.world.length} 份资料</span></div>
+      <div class="folio scroll-y">
+        <h2 class="plan-title">人物与物件</h2>
+        ${b.world.map((w,i)=>`
+          <article class="entry">
+            <header><h3>${escapeText(w.name)}</h3><span class="muted">${w.type}</span>
+              <button class="text-action" onclick="pinWorldRef(${i})">${icon(b.pinnedRef.startsWith(w.name)?'check':'pin')}${b.pinnedRef.startsWith(w.name)?'已固定参考':'固定参考'}</button>
+            </header>
+            <dl><dt>已知事实</dt><dd>${escapeText(w.publicFact)}</dd>
+            <dt>角色认知</dt><dd>${escapeText(w.charKnowledge)}</dd></dl>
+            <details><summary>隐藏真相与揭露条件</summary><p>${escapeText(w.hiddenTruth)}</p></details>
+            ${w.decisions.map(dc=>`<button class="origin-link" onclick="jumpToDecision('${dc.discId}','${dc.msgId}')">${icon('chat')} ${dc.label}<span>回看讨论 ${icon('arrow')}</span></button>`).join('')}
+          </article>`).join('')}
+      </div>
+    </section>${editorPanel(b)}`;
+  scrollConversation();
+}
+function pinWorldRef(index) {
+  const b = currentBook();
+  const item = b.world[index];
+  b.pinnedRef = `${item.name}（${item.type}）`;
+  renderCurrentView();
+  toast(`已固定参考「${item.name}」`);
+}
+function jumpToDecision(discId, msgId) {
+  const b = currentBook();
+  b.activeDiscussionId = discId;
+  discussion().focusMessage = msgId;
+  if (b.closed) b.closed.discuss=false;
+  navTo('discuss');
+}
+function renderStyle() {
+  const b = currentBook();
+  document.getElementById('view-style').innerHTML = `
+    <section class="col-center">
+      <div class="pane-header"><span>${icon('pen')} 文风与试写</span>
+        <button class="btn sm" onclick="generateHybridSample()">${icon('spark')} 融合两版试写</button></div>
+      <div class="folio scroll-y">
+        <h2 class="plan-title">开篇试写</h2>
+        <p class="muted">${escapeText(b.planning.L1.inherit || currentPersona().tagline)}　·　试写仅保留在样稿中</p>
+        ${b.styleSamples.map(s=>`<article class="entry sample">
+          <header><h3>${s.title}</h3>${s.selected?'<span class="muted">已采用</span>':''}</header>
+          <p>${escapeText(s.content)}</p>
+          ${b.writingStage!=='finalized'?`<button class="text-action" onclick="adoptSampleToDraft('${s.id}')">转为本章新草稿 ${icon('arrow')}</button>`:''}
+        </article>`).join('')}
+      </div>
+    </section>${editorPanel(b)}`;
+  scrollConversation();
+}
+function adoptSampleToDraft(sid) {
+  const b = currentBook();
+  b.styleSamples.forEach(s => s.selected = (s.id === sid));
+  b.viewingChapterId = b.activeChapterId;
+  const chosen = b.styleSamples.find(s => s.id === sid);
+  addVersion('试写 · ' + chosen.title, [chosen.content]);
+  markCheck('a4');
+  toast('已将选中试写转为本章草稿，其他版本保留可找回，试写未污染世界事实');
+  navTo('write');
+}
+function generateHybridSample() {
+  const b = currentBook();
+  const first = b.styleSamples[0].content.split('。')[0];
+  const second = b.styleSamples[1].content;
+  const content = b.id === 'b-existing'
+    ? '子时的寒雾刚漫过院墙，铁靴声就到了窗外。沈砚把瓷瓶藏进袖里，掌心一紧，听雪剑在鞘中哀鸣了一声。'
+    : first + '。' + second;
+  if (b.styleSamples.some(s=>s.content===content)) return toast('融合版已保留在试写中');
+  b.styleSamples.push({id:'hybrid',title:'融合版 · 氛围与节奏',content,selected:false});
+  renderStyle();
+  document.querySelector('.sample:last-child').scrollIntoView({block:'nearest'});
+}
+
+/* =========================================================
+   8. AUTHOR CENTER (Personas, Explicit Memory, Candidates)
+========================================================= */
+function renderAuthor() {
+  const p = currentPersona();
+  const pendingCands = p.candidates.filter(c => c.status === 'pending');
+
+  document.getElementById('view-author').innerHTML = `
+    <div class="home-main scroll-y">
+      <div class="flex-between mb-12">
+        <div>
+          <h2 style="margin:0; font-size:18px;">作者中心与长期记忆</h2>
+          <div class="text-xs muted">明确要求可直接记住；系统推断须经确认生效。不展示黑盒数值可信度，不做能力数值打分。</div>
+        </div>
+        <div class="flex-row">
+          ${Object.values(state.personas).map(ps => `
+            <button class="btn sm ${ps.id===p.id?'primary':''}" onclick="switchPersona('${ps.id}')">${ps.name}（${ps.tagline}）</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="card mb-12">
+        <div class="card-title"><span>当前笔名自然语言摘要 · ${p.name}</span><span class="badge accent">可直接编辑</span></div>
+        <textarea class="textarea" rows="2" onchange="currentPersona().summary=this.value; toast('已更新作者摘要')">${p.summary}</textarea>
+        <div class="grid-2 mt-12 text-xs">
+          <div><strong>主编主动性：</strong>${p.collabPrefs.proactivity}</div>
+          <div><strong>质疑程度：</strong>${p.collabPrefs.challenge}</div>
+          <div><strong>回复详略：</strong>${p.collabPrefs.verbosity}</div>
+          <div><strong>写作期打扰：</strong>${p.collabPrefs.interrupt}</div>
+        </div>
+      </div>
+
+      <!-- Explicit Memory Input (AC-016) -->
+      <div class="card mb-12">
+        <div class="card-title">明确要求 Wren 记住（即时生效，可随时撤销）</div>
+        <div class="flex-row">
+          <input class="input" id="explicitMemInput" placeholder="例如：记住，今后用这个笔名写战斗时，先交代双方距离" />
+          <button class="btn primary" onclick="addExplicitMemory()">立即记住</button>
+        </div>
+      </div>
+
+      <!-- Candidate Preferences (AC-017, AC-018) -->
+      <div class="card mb-12" style="${pendingCands.length?'border-color:var(--warn);':''}">
+        <div class="card-title">
+          <span>待确认候选偏好（${pendingCands.length}）</span>
+          <span class="text-xs muted">未确认前绝不改变写作默认值</span>
+        </div>
+        ${p.candidates.length === 0 ? `<div class="text-xs muted">当前笔名暂无候选偏好。</div>` : p.candidates.map(c => `
+          <div class="prop-item flex-between" style="flex-direction:column; align-items:stretch;">
+            <div class="flex-between">
+              <strong>${c.text}</strong>
+              <span class="badge ${c.status==='pending'?'warn':c.status==='rejected'?'danger':'ok'}">${{pending:'待确认',accepted:'已认可至本笔名',book_only:'仅当前书生效',rejected:'已标记误判（不再触发）'}[c.status]}</span>
+            </div>
+            <div class="text-xs sub mt-8">观察证据：${c.evidence}</div>
+            ${c.status === 'pending' ? `
+              <div class="flex-row mt-8">
+                <button class="btn xs primary" onclick="resolveCandidate('${c.id}','accepted')">认可（本笔名长期生效）</button>
+                <button class="btn xs soft" onclick="resolveCandidate('${c.id}','book_only')">仅当前书生效</button>
+                <button class="btn xs danger" onclick="resolveCandidate('${c.id}','rejected')">标记误判</button>
+              </div>
+            ` : ''}
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- Active Memories -->
+      <div class="card">
+        <div class="card-title">已生效记忆（${p.memories.filter(m=>m.active).length}）</div>
+        ${p.memories.map(m => `
+          <div class="prop-item flex-between" style="opacity:${m.active?1:0.5};">
+            <div>
+              <div><span class="badge ${m.scope==='作者通用'?'info':'accent'}">${m.scope}</span> <span class="badge">${m.strength}</span> <strong>${m.text}</strong></div>
+              <div class="text-xs muted mt-8">来源：${m.source}</div>
+            </div>
+            <button class="btn xs ${m.active?'danger':'ok'}" onclick="toggleMemory('${m.id}')">${m.active?'撤销/停用':'恢复'}</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function addExplicitMemory() {
+  const inp = document.getElementById('explicitMemInput');
+  const txt = inp.value.trim();
+  if (!txt) return toast('请输入要记住的要求');
+  const p = currentPersona();
+  p.memories.unshift({
+    id: 'm-' + Date.now(), scope: '创作身份', strength: '原则',
+    text: txt, source: `作者明确要求记住 · ${p.name} · 刚刚`, active: true
+  });
+  markCheck('b4');
+  toast(`已记入「${p.name}」档案并立即生效，可随时撤销`);
+  renderAuthor();
+}
+function resolveCandidate(cid, status) {
+  const p = currentPersona();
+  const c = p.candidates.find(x => x.id === cid);
+  c.status = status;
+  if (status === 'accepted') {
+    p.memories.unshift({ id: 'm-' + Date.now(), scope: '创作身份', strength: '偏好', text: c.text, source: '候选确认 · ' + c.evidence, active: true });
+    toast('已认可该偏好并记入当前笔名档案');
+  } else if (status === 'book_only') {
+    toast('已设为仅当前作品生效，不污染其他书或身份');
+  } else {
+    toast('已标记误判，相同证据将不再反复触发');
+  }
+  markCheck('b4');
+  updateTopbar();
+  renderAuthor();
+}
+function toggleMemory(mid) {
+  const m = currentPersona().memories.find(x => x.id === mid);
+  m.active = !m.active;
+  toast(m.active ? '已恢复该记忆条目' : '已停用/撤销，后续任务检索将排除此条目');
+  renderAuthor();
+}
+
+/* =========================================================
+   9. SETTINGS & SIMULATE RESTART (AC-024, AC-027)
+========================================================= */
+function renderSettings() {
+  document.getElementById('view-settings').innerHTML = `
+    <div class="home-main scroll-y">
+      <h2 style="margin:0 0 12px; font-size:18px;">全局设置（作者级）</h2>
+      <div class="card mb-12">
+        <div class="card-title">软件启动行为</div>
+        <label class="prop-item"><input type="radio" name="startMode" ${state.startupMode==='resume'?'checked':''} onchange="state.startupMode='resume'; toast('已设为：默认恢复上次工作现场')" /> <div><strong>恢复上次工作现场（默认）</strong><div class="text-xs sub">首次打开进首页，以后默认恢复上次停留的作品、章节、输入草稿与光标。</div></div></label>
+        <label class="prop-item"><input type="radio" name="startMode" ${state.startupMode==='home'?'checked':''} onchange="state.startupMode='home'; toast('已设为：每次打开创作首页')" /> <div><strong>每次打开进入创作首页</strong><div class="text-xs sub">适合同时推进多本书或先记录灵感的习惯。</div></div></label>
+      </div>
+      <div class="card">
+        <div class="card-title">模型与费用控制</div>
+        <div class="text-xs sub">单章生成与批量任务前显示预计消耗；任务中断重启后绝不自动重跑或重复计费。</div>
+      </div>
+    </div>
+  `;
+}
+
+function simulateRestart() {
+  markCheck('a6');
+  if (state.interruptedTask) {
+    navTo('home');
+    toast('模拟重启完成：检测到中断的付费任务，已回到首页展示进度且未自动重跑');
+    return;
+  }
+  if (state.startupMode === 'home') {
+    navTo('home');
+    toast('模拟重启完成：按设置进入创作首页，随时可点击继续创作');
+  } else {
+    toast('模拟重启完成：已恢复上次工作现场、当前章进度与输入草稿');
+    renderCurrentView();
+  }
+}
+
+/* =========================================================
+   WALKTHROUGH GUIDE PANEL (spec §9 Paths A / B / C)
+========================================================= */
+function renderWalkthrough() {
+  const c = state.wtChecks;
+  const tabs = [
+    { id: 'A', label: '路径 A · 新书闭环' },
+    { id: 'B', label: '路径 B · 灵感隔离' },
+    { id: 'C', label: '路径 C · 老书接续' }
+  ];
+  const lists = {
+    A: [
+      { k: 'a1', t: '1. 首页无书讨论', d: '点“灵感 · 宗门收尸人”，体验主编三方向推荐与异议裁决', act: () => navTo('home') },
+      { k: 'a2', t: '2. 选方向预览开书', d: '点“用这个方向开书”（可先测取消不建空书，再确认开书）', act: () => navTo('home') },
+      { k: 'a3', t: '3. 构思拖拽与顺延', d: '在剧情单元拖拽卡片触发因果冲突，或 +1 章看自动顺延', act: () => navTo('conceive') },
+      { k: 'a4', t: '4. 多版试写转草稿', d: '在文风页选定试写版 B 转为第一章草稿', act: () => navTo('style') },
+      { k: 'a5', t: '5. 主编审稿并定稿', d: '用确认/否决处理高风险项后定稿，主按钮切为开启下一章', act: () => navTo('write') },
+      { k: 'a6', t: '6. 模拟重启续写', d: '点走查指南内的“模拟重启”验证现场恢复与继续创作', act: () => simulateRestart() }
+    ],
+    B: [
+      { k: 'b1', t: '1. 无书收藏灵感', d: '在墨砚首页记录/收藏灵感，用标签与搜索筛选', act: () => navTo('home') },
+      { k: 'b2', t: '2. 切换笔名“青柠”', d: '在顶部切换笔名，验证墨砚的讨论与灵感完全不可见', act: () => navTo('home') },
+      { k: 'b3', t: '3. 切回“墨砚”找回', d: '切回墨砚，原讨论与收藏灵感完整恢复', act: () => navTo('home') },
+      { k: 'b4', t: '4. 明示记忆与候选确认', d: '在作者中心输入“记住...”或处理待确认候选偏好', act: () => navTo('author') }
+    ],
+    C: [
+      { k: 'c1', t: '1. 导入旧书核对冲突', d: '点“导入旧书”处理两份矛盾资料并接续《长夜斩星录》第 142 章', act: () => openImportModal() },
+      { k: 'c2', t: '2. 跨章只读回看', d: '点左侧第 141 章查证，验证目标锁定第 142 章与一键返回', act: () => openBook('b-existing', 'write') },
+      { k: 'c3', t: '3. 赤阳散/听雪剑回归', d: '否决“赤阳散已服药”误判，点“修改正文”修正听雪剑矛盾', act: () => openBook('b-existing', 'write') },
+      { k: 'c4', t: '4. 原子定稿', d: '处理完两项高风险后定稿，解锁第 143 章', act: () => openBook('b-existing', 'write') },
+      { k: 'c5', t: '5. 断流重启不重扣费', d: '点指南内“模拟生成断流”再点“模拟重启”验证保护', act: () => openBook('b-existing', 'write') }
+    ]
+  };
+
+  document.getElementById('walkthroughBody').innerHTML = `
+    <div class="flex-row mb-8">
+      ${tabs.map(t => `<button class="btn xs ${state.wtTab===t.id?'primary':''}" onclick="state.wtTab='${t.id}'; renderWalkthrough();">${t.label}</button>`).join('')}
+    </div>
+    <div class="guide-tools">
+      <button class="btn sm" onclick="toggleWalkthrough();simulateRestart()">模拟重启</button>
+      <button class="btn sm" onclick="toggleWalkthrough();simulateInterruptedGen()" ${!currentBook()?'disabled':''}>模拟生成断流</button>
+      <button class="btn sm" onclick="toggleWalkthrough();simulateProposalInDisc()" ${!currentBook()?'disabled':''}>联动提案示例</button>
+    </div>
+    <p class="text-xs sub">离线演示，刷新页面会重置。进入构思，向主编发送“第二个剧情单元感觉有点拖，帮我调整一下”，可预览再采纳。</p>
+    ${lists[state.wtTab].map((item, idx) => `
+      <div class="wt-step ${c[item.k]?'done':''}">
+        <div class="flex-between">
+          <strong>${c[item.k]?'✓ ':''}${item.t}</strong>
+          <button class="btn xs soft" onclick="runWtAction('${state.wtTab}', ${idx})">前往</button>
+        </div>
+        <div class="text-xs sub mt-8">${item.d}</div>
+      </div>
+    `).join('')}
+  `;
+  window._wtLists = lists;
+}
+function runWtAction(tab, idx) {
+  toggleWalkthrough();
+  window._wtLists[tab][idx].act();
+}
+
+/* INIT */
+updateTopbar();
+renderHome();
+renderWalkthrough();
+</script>
+</body>
+</html>
